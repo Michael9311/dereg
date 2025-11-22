@@ -14,9 +14,6 @@ class DownloadSnapshotsJob < ApplicationJob
     puts "✓ Downloaded #{result[:successful]} snapshots for Title #{title} (#{result[:skipped]} skipped, #{result[:failed]} failed)"
     Rails.logger.info "✓ DownloadSnapshotsJob completed for Title #{title}: #{result[:successful]} downloaded, #{result[:skipped]} skipped"
 
-    # Automatically enqueue the next step: parse snapshots
-    ParseSnapshotsJob.perform_later(title)
-    puts "→ Enqueued ParseSnapshotsJob for Title #{title}"
     puts
   rescue => e
     puts "✗ DownloadSnapshotsJob FAILED for Title #{title}: #{e.message}"
