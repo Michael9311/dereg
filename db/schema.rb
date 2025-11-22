@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_181952) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_183559) do
   create_table "cfr_appendix_versions", force: :cascade do |t|
     t.integer "cfr_appendix_id", null: false
     t.integer "snapshot_id", null: false
@@ -96,12 +96,15 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_181952) do
     t.boolean "removed", default: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "word_count", default: 0, null: false
+    t.integer "character_count", default: 0, null: false
     t.index ["cfr_section_id", "valid_from", "valid_to"], name: "idx_on_cfr_section_id_valid_from_valid_to_5427a1f55b"
     t.index ["cfr_section_id"], name: "index_cfr_section_versions_on_cfr_section_id"
     t.index ["removed"], name: "index_cfr_section_versions_on_removed"
     t.index ["snapshot_id"], name: "index_cfr_section_versions_on_snapshot_id"
     t.index ["valid_from"], name: "index_cfr_section_versions_on_valid_from"
     t.index ["valid_to"], name: "index_cfr_section_versions_on_valid_to"
+    t.index ["word_count"], name: "index_cfr_section_versions_on_word_count"
   end
 
   create_table "cfr_sections", force: :cascade do |t|

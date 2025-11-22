@@ -123,10 +123,14 @@ class SnapshotParser
     )
     return existing if existing
 
+    content = section_data[:content] || ""
+
     section.section_versions.create!(
       snapshot: snapshot,
       subject: section_data[:subject],
-      content: section_data[:content],
+      content: content,
+      word_count: compute_word_count(content),
+      character_count: compute_character_count(content),
       valid_from: snapshot.snapshot_date,
       removed: false
     )
@@ -154,5 +158,17 @@ class SnapshotParser
       valid_from: snapshot.snapshot_date,
       removed: false
     )
+  end
+
+  def compute_word_count(text)
+    return 0 if text.blank?
+    # Split on whitespace and count non-empty strings
+    text.split(/\s+/).reject(&:empty?).size
+  end
+
+  def compute_character_count(text)
+    return 0 if text.blank?
+    # Count all characters including whitespace
+    text.length
   end
 end

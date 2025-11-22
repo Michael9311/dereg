@@ -278,6 +278,73 @@ namespace :scraper do
     puts "\n✓ All snapshots parsed!"
   end
 
+  desc "Backfill word and character counts for existing section versions"
+  task backfill_word_counts: :environment do
+    puts "=" * 60
+    puts "Backfilling Word and Character Counts"
+    puts "=" * 60
+    puts
+
+    total = CfrSectionVersion.count
+    puts "Found #{total} section versions to process"
+    puts
+
+    start_time = Time.current
+    processed = 0
+    batch_size = 500
+
+    CfrSectionVersion.find_in_batches(batch_size: batch_size) do |batch|
+      updates = batch.map do |version|
+        content = version.content || ""
+        word_count = content.split(/\s+/).reject(&:empty?).size
+        character_count = content.length
+
+        {
+          id: version.id,
+          word_count: word_count,
+          character_count: character_count
+        }
+      end
+
+      # Bulk update using SQL for efficiency
+      CfrSectionVersion.transaction do
+        updates.each do |update|
+          CfrSectionVersion.where(id: update[:id]).update_all(
+            word_count: update[:word_count],
+            character_count: update[:character_count]
+          )
+        end
+      end
+
+      processed += batch.size
+      progress = (processed.to_f / total * 100).round(1)
+      puts "Processed #{processed}/#{total} (#{progress}%)"
+    end
+
+    elapsed_time = (Time.current - start_time).round(2)
+
+    puts
+    puts "=" * 60
+    puts "✓ Backfill complete!"
+    puts
+    puts "Summary:"
+    puts "  Records processed:  #{processed}"
+    puts "  Time elapsed:       #{elapsed_time}s"
+    puts
+
+    # Display statistics
+    total_words = CfrSectionVersion.sum(:word_count)
+    total_chars = CfrSectionVersion.sum(:character_count)
+    avg_words = total_words / processed if processed > 0
+
+    puts "Statistics:"
+    puts "  Total words:        #{total_words.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse}"
+    puts "  Total characters:   #{total_chars.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse}"
+    puts "  Average words/sec:  #{avg_words}"
+    puts
+    puts "=" * 60
+  end
+
   def format_bytes(bytes)
     if bytes < 1024
       "#{bytes} B"
