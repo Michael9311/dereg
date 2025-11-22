@@ -37,9 +37,13 @@ class CfrChapter < ApplicationRecord
 
   # Get version at a specific date
   def version_at(date)
-    chapter_versions
-      .where("valid_from <= ?", date)
-      .where("valid_to IS NULL OR valid_to > ?", date)
-      .first
+    if chapter_versions.loaded?
+      chapter_versions.find { |v| v.valid_from <= date && (v.valid_to.nil? || v.valid_to > date) }
+    else
+      chapter_versions
+        .where("valid_from <= ?", date)
+        .where("valid_to IS NULL OR valid_to > ?", date)
+        .first
+    end
   end
 end

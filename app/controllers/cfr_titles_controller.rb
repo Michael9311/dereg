@@ -26,7 +26,16 @@ class CfrTitlesController < ApplicationController
 
     @title_version = @title.version_at(@as_of_date)
 
-    # Load the hierarchy for this title on the selected date
-    @chapters = @title.chapters.includes(:chapter_versions, :parts).order(:number)
+    # Load the hierarchy for this title on the selected date with eager loading
+    @chapters = @title.chapters
+                      .includes(
+                        :chapter_versions,
+                        parts: [
+                          :part_versions,
+                          { sections: :section_versions },
+                          { appendixes: :appendix_versions }
+                        ]
+                      )
+                      .order(:number)
   end
 end

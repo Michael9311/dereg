@@ -1,5 +1,6 @@
 class DownloadSnapshotsJob < ApplicationJob
   queue_as :default
+  retry_on StandardError, wait: 30.seconds, attempts: 3
 
   def perform(title)
     puts "=" * 60

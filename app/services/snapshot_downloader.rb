@@ -6,13 +6,14 @@ class SnapshotDownloader
   end
 
   def download_title(title)
-    # Get all unique dates for this title
+    # Get all unique issue_dates for this title (issue_date is what the /full/ API uses)
     dates = ContentVersion
       .where(title: title)
-      .select(:date)
+      .select(:issue_date)
       .distinct
-      .order(:date)
-      .pluck(:date)
+      .order(:issue_date)
+      .pluck(:issue_date)
+      .compact # Remove any nil issue_dates
 
     Rails.logger.info "Found #{dates.count} unique dates for Title #{title}"
 
@@ -25,7 +26,7 @@ class SnapshotDownloader
 
       result = download_snapshot(title: title, date: date)
 
-      case result
+      case result[:status]
       when :success
         successful += 1
         puts "    ✓ #{date} downloaded"
@@ -33,7 +34,7 @@ class SnapshotDownloader
         skipped += 1
       when :failed
         failed += 1
-        puts "    ✗ #{date} failed"
+        puts "    ✗ #{date} failed: #{result[:error]}"
       end
 
       # Progress indicator every 10
@@ -43,7 +44,7 @@ class SnapshotDownloader
       end
 
       # Be nice to the API
-      sleep(0.5) if result == :success
+      sleep(0.5) if result[:status] == :success
     end
 
     {
@@ -61,7 +62,7 @@ class SnapshotDownloader
     # Skip if already downloaded
     if Snapshot.exists_for?(title: title, date: date)
       Rails.logger.debug "Skipping Title #{title}, #{date} (already exists)"
-      return :skipped
+      return { status: :skipped }
     end
 
     begin
@@ -71,10 +72,10 @@ class SnapshotDownloader
       if xml
         save_snapshot(title: title, date: date, xml: xml)
         Rails.logger.info "✓ Downloaded Title #{title}, #{date} (#{format_bytes(xml.bytesize)})"
-        :success
+        { status: :success }
       else
-        Rails.logger.warn "✗ Title #{title}, #{date} returned 404 (may not have existed)"
-        :failed
+        Rails.logger.warn "Title #{title}, #{date} returned 404. Trying part-by-part download..."
+        download_by_parts(title: title, date: date)
       end
 
     rescue EcfrClient::RequestError => e
@@ -83,32 +84,36 @@ class SnapshotDownloader
         Rails.logger.warn "Timeout for Title #{title}, #{date}. Trying part-by-part download..."
         download_by_parts(title: title, date: date)
       else
-        Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{e.message}"
-        :failed
+        error_msg = e.message
+        Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{error_msg}"
+        { status: :failed, error: error_msg }
       end
     rescue => e
-      Rails.logger.error "✗ Unexpected error downloading Title #{title}, #{date}: #{e.message}"
-      :failed
+      error_msg = e.message
+      Rails.logger.error "✗ Unexpected error downloading Title #{title}, #{date}: #{error_msg}"
+      { status: :failed, error: error_msg }
     end
   end
 
   def download_by_parts(title:, date:)
-    # Get parts that existed on this date
+    # Get parts that existed on this issue_date
     parts = ContentVersion
-      .where(title: title, date: date)
+      .where(title: title, issue_date: date)
       .select(:part)
       .distinct
       .pluck(:part)
       .compact
 
     if parts.empty?
+      error_msg = "No parts found"
       Rails.logger.error "No parts found for Title #{title}, #{date}"
-      return :failed
+      return { status: :failed, error: error_msg }
     end
 
     Rails.logger.info "Downloading Title #{title}, #{date} in #{parts.count} parts..."
 
     successful_parts = 0
+    failed_parts = []
 
     parts.each do |part|
       next if Snapshot.exists_for?(title: title, date: date, part: part)
@@ -123,13 +128,19 @@ class SnapshotDownloader
           sleep(0.3) # Shorter delay between parts
         else
           Rails.logger.warn "  ✗ Part #{part} returned 404"
+          failed_parts << part
         end
       rescue => e
         Rails.logger.error "  ✗ Failed to download Part #{part}: #{e.message}"
+        failed_parts << part
       end
     end
 
-    successful_parts > 0 ? :success : :failed
+    if successful_parts > 0
+      { status: :success }
+    else
+      { status: :failed, error: "All #{parts.count} parts failed (e.g., parts #{failed_parts.first(3).join(', ')})" }
+    end
   end
 
   def save_snapshot(title:, date:, xml:, part: nil)
