@@ -16,75 +16,84 @@
     <% end %>
   </div>
 
-  <% if @agency.cfr_chapters.any? %>
+  <% if @agency_snapshots.any? %>
     <!-- Word Count Chart -->
     <div class="bg-white shadow rounded-lg p-6 mb-6">
       <h2 class="text-lg font-semibold mb-2">Regulatory Word Count Over Time</h2>
       <p class="text-sm text-gray-600 mb-6">Total words across all chapters managed by this agency</p>
 
-      <% if @snapshot_dates.any? %>
-        <%
-          # Compute word counts for each snapshot date
-          word_counts = @snapshot_dates.map { |date| @agency.word_count_at(date) }
-          max_words = word_counts.max
-        %>
+      <% max_words = @agency_snapshots.maximum(:word_count) %>
 
-        <% if max_words && max_words > 0 %>
-          <div class="space-y-3">
-            <% @snapshot_dates.each_with_index do |date, index| %>
-              <% word_count = word_counts[index] %>
-              <% is_selected = date == @as_of_date %>
-              <div class="group">
-                <%= link_to agency_path(@agency, date: date), class: "block" do %>
-                  <div class="flex items-center gap-3">
-                    <div class="w-24 text-xs text-gray-600 font-medium flex-shrink-0">
-                      <%= date.strftime("%b %d, %Y") %>
-                    </div>
-                    <div class="flex-1">
-                      <div class="relative">
-                        <div class="h-8 bg-gray-100 rounded overflow-hidden">
-                          <div class="h-full transition-all duration-300 <%= is_selected ? 'bg-blue-600' : 'bg-blue-400 group-hover:bg-blue-500' %>"
-                               style="width: <%= (word_count.to_f / max_words * 100).round(2) %>%">
-                          </div>
-                        </div>
-                        <div class="absolute inset-0 flex items-center px-3">
-                          <span class="text-xs font-semibold <%= word_count > max_words * 0.5 ? 'text-white' : 'text-gray-700' %>">
-                            <%= number_with_delimiter(word_count) %> words
-                          </span>
+      <% if max_words && max_words > 0 %>
+        <div class="space-y-3">
+          <% @agency_snapshots.each do |snapshot| %>
+            <% is_selected = snapshot.snapshot_date == @as_of_date %>
+            <div class="group">
+              <%= link_to agency_path(@agency, date: snapshot.snapshot_date), class: "block" do %>
+                <div class="flex items-center gap-3">
+                  <div class="w-24 text-xs text-gray-600 font-medium flex-shrink-0">
+                    <%= snapshot.snapshot_date.strftime("%b %d, %Y") %>
+                  </div>
+                  <div class="flex-1">
+                    <div class="relative">
+                      <div class="h-8 bg-gray-100 rounded overflow-hidden">
+                        <div class="h-full transition-all duration-300 <%= is_selected ? 'bg-blue-600' : 'bg-blue-400 group-hover:bg-blue-500' %>"
+                             style="width: <%= (snapshot.word_count.to_f / max_words * 100).round(2) %>%">
                         </div>
                       </div>
+                      <div class="absolute inset-0 flex items-center px-3">
+                        <span class="text-xs font-semibold <%= snapshot.word_count > max_words * 0.5 ? 'text-white' : 'text-gray-700' %>">
+                          <%= number_with_delimiter(snapshot.word_count) %> words
+                        </span>
+                      </div>
+                    </div>
+                    <div class="flex gap-4 mt-1 text-xs">
+                      <% if snapshot.word_count_delta_from_previous != 0 %>
+                        <span class="<%= snapshot.word_count_delta_from_previous >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                          <%= snapshot.word_count_delta_from_previous >= 0 ? '▲' : '▼' %>
+                          <%= number_with_delimiter(snapshot.word_count_delta_from_previous.abs) %> from previous
+                        </span>
+                      <% end %>
+                      <% if snapshot.word_count_delta_from_first != 0 %>
+                        <span class="text-gray-500">
+                          <%= snapshot.word_count_delta_from_first >= 0 ? '+' : '' %><%= number_with_delimiter(snapshot.word_count_delta_from_first) %> from baseline
+                        </span>
+                      <% end %>
                     </div>
                   </div>
-                <% end %>
-              </div>
-            <% end %>
-          </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
 
-          <div class="mt-6 pt-4 border-t border-gray-200">
-            <div class="flex justify-between text-sm text-gray-600">
-              <div>
-                <span class="font-semibold">Earliest:</span>
-                <%= number_with_delimiter(word_counts.first) %> words
-              </div>
-              <div>
-                <span class="font-semibold">Latest:</span>
-                <%= number_with_delimiter(word_counts.last) %> words
-              </div>
-              <div>
-                <% change = word_counts.last - word_counts.first %>
-                <% percent_change = word_counts.first > 0 ? (change.to_f / word_counts.first * 100).round(1) : 0 %>
-                <span class="font-semibold">Change:</span>
-                <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %>">
-                  <%= change >= 0 ? '+' : '' %><%= number_with_delimiter(change) %>
-                  (<%= percent_change %>%)
-                </span>
-              </div>
+        <div class="mt-6 pt-4 border-t border-gray-200">
+          <div class="flex justify-between text-sm text-gray-600">
+            <div>
+              <span class="font-semibold">Earliest:</span>
+              <%= number_with_delimiter(@agency_snapshots.first.word_count) %> words
+            </div>
+            <div>
+              <span class="font-semibold">Latest:</span>
+              <%= number_with_delimiter(@agency_snapshots.last.word_count) %> words
+            </div>
+            <div>
+              <% change = @agency_snapshots.last.word_count - @agency_snapshots.first.word_count %>
+              <% percent_change = @agency_snapshots.first.word_count > 0 ? (change.to_f / @agency_snapshots.first.word_count * 100).round(1) : 0 %>
+              <span class="font-semibold">Change:</span>
+              <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                <%= change >= 0 ? '+' : '' %><%= number_with_delimiter(change) %>
+                (<%= percent_change %>%)
+              </span>
             </div>
           </div>
-        <% end %>
-      <% else %>
-        <p class="text-gray-500">No historical data available yet.</p>
+        </div>
       <% end %>
+    </div>
+  <% elsif @agency.cfr_chapters.any? %>
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-2">Regulatory Word Count Over Time</h2>
+      <p class="text-gray-500">No historical data available yet. Run <code>bin/rails agencies:compute_snapshots</code> to generate timeline data.</p>
     </div>
   <% end %>
 

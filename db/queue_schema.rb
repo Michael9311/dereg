@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_204147) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_210231) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -32,6 +32,23 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_204147) do
     t.index ["agency_id", "cfr_chapter_id"], name: "index_agency_chapter_mappings_on_agency_and_chapter", unique: true
     t.index ["agency_id"], name: "index_agency_chapter_mappings_on_agency_id"
     t.index ["cfr_chapter_id"], name: "index_agency_chapter_mappings_on_cfr_chapter_id"
+  end
+
+  create_table "agency_snapshots", force: :cascade do |t|
+    t.integer "agency_id", null: false
+    t.date "snapshot_date", null: false
+    t.integer "word_count", default: 0, null: false
+    t.integer "character_count", default: 0, null: false
+    t.integer "word_count_delta_from_previous", default: 0
+    t.integer "word_count_delta_from_first", default: 0
+    t.integer "character_count_delta_from_previous", default: 0
+    t.integer "character_count_delta_from_first", default: 0
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agency_id", "snapshot_date"], name: "index_agency_snapshots_on_agency_id_and_snapshot_date", unique: true
+    t.index ["agency_id"], name: "index_agency_snapshots_on_agency_id"
+    t.index ["snapshot_date"], name: "index_agency_snapshots_on_snapshot_date"
+    t.index ["word_count"], name: "index_agency_snapshots_on_word_count"
   end
 
   create_table "cfr_appendix_versions", force: :cascade do |t|
@@ -347,6 +364,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_204147) do
   add_foreign_key "agencies", "agencies", column: "parent_agency_id"
   add_foreign_key "agency_chapter_mappings", "agencies"
   add_foreign_key "agency_chapter_mappings", "cfr_chapters"
+  add_foreign_key "agency_snapshots", "agencies"
   add_foreign_key "cfr_appendix_versions", "cfr_appendixes"
   add_foreign_key "cfr_appendix_versions", "snapshots"
   add_foreign_key "cfr_appendixes", "cfr_parts"

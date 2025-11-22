@@ -12,18 +12,14 @@ class AgenciesController < ApplicationController
   def show
     @agency = Agency.find(params[:id])
 
-    # Get available snapshot dates from existing snapshots
-    # We'll use the union of all snapshot dates across all titles
-    @snapshot_dates = Snapshot.select(:snapshot_date)
-                              .distinct
-                              .order(:snapshot_date)
-                              .pluck(:snapshot_date)
+    # Get agency snapshots (precomputed word counts)
+    @agency_snapshots = @agency.agency_snapshots.order(:snapshot_date)
 
     # Get date from params or default to most recent snapshot
     @as_of_date = if params[:date]
                     Date.parse(params[:date])
-                  elsif @snapshot_dates.any?
-                    @snapshot_dates.last
+                  elsif @agency_snapshots.any?
+                    @agency_snapshots.last.snapshot_date
                   else
                     Date.today
                   end

@@ -27,6 +27,7 @@ class Agency < ApplicationRecord
   has_many :child_agencies, class_name: "Agency", foreign_key: :parent_agency_id
   has_many :agency_chapter_mappings, dependent: :destroy
   has_many :cfr_chapters, through: :agency_chapter_mappings
+  has_many :agency_snapshots, dependent: :destroy
 
   # Validations
   validates :slug, presence: true, uniqueness: true
