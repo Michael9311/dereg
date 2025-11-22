@@ -180,9 +180,47 @@ class SnapshotParser
     total_words = CfrSectionVersion.where(snapshot: snapshot).sum(:word_count)
     total_chars = CfrSectionVersion.where(snapshot: snapshot).sum(:character_count)
 
+    # Calculate deltas
+    previous_snapshot = Snapshot.where(title: snapshot.title)
+                                .where("snapshot_date < ?", snapshot.snapshot_date)
+                                .order(snapshot_date: :desc)
+                                .first
+
+    first_snapshot = Snapshot.where(title: snapshot.title)
+                             .order(snapshot_date: :asc)
+                             .first
+
+    word_delta_from_previous = if previous_snapshot
+                                 total_words - previous_snapshot.word_count
+                               else
+                                 0 # First snapshot has no previous
+                               end
+
+    word_delta_from_first = if first_snapshot && first_snapshot.id != snapshot.id
+                             total_words - first_snapshot.word_count
+                           else
+                             0 # This is the first snapshot
+                           end
+
+    char_delta_from_previous = if previous_snapshot
+                                total_chars - previous_snapshot.character_count
+                              else
+                                0
+                              end
+
+    char_delta_from_first = if first_snapshot && first_snapshot.id != snapshot.id
+                             total_chars - first_snapshot.character_count
+                           else
+                             0
+                           end
+
     snapshot.update!(
       word_count: total_words,
-      character_count: total_chars
+      character_count: total_chars,
+      word_count_delta_from_previous: word_delta_from_previous,
+      word_count_delta_from_first: word_delta_from_first,
+      character_count_delta_from_previous: char_delta_from_previous,
+      character_count_delta_from_first: char_delta_from_first
     )
   end
 end

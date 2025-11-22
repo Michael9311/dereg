@@ -6,12 +6,14 @@ class CfrTitlesController < ApplicationController
   def show
     @title = CfrTitle.find_by!(number: params[:id])
 
-    # Get available snapshot dates for this title
-    @snapshot_dates = Snapshot.where(title: @title.number)
-                               .select(:snapshot_date)
-                               .distinct
-                               .order(:snapshot_date)
-                               .pluck(:snapshot_date)
+    # Get available snapshot dates and word counts for this title
+    @snapshots = Snapshot.where(title: @title.number)
+                         .select(:snapshot_date, :word_count, :character_count,
+                                :word_count_delta_from_previous, :word_count_delta_from_first,
+                                :character_count_delta_from_previous, :character_count_delta_from_first)
+                         .order(:snapshot_date)
+
+    @snapshot_dates = @snapshots.pluck(:snapshot_date)
 
     # Get date from params or default to most recent snapshot
     @as_of_date = if params[:date]
