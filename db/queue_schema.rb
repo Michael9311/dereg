@@ -10,7 +10,30 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_184230) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_204147) do
+  create_table "agencies", force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "name", null: false
+    t.string "short_name"
+    t.string "display_name"
+    t.string "sortable_name"
+    t.integer "parent_agency_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["parent_agency_id"], name: "index_agencies_on_parent_agency_id"
+    t.index ["slug"], name: "index_agencies_on_slug", unique: true
+  end
+
+  create_table "agency_chapter_mappings", force: :cascade do |t|
+    t.integer "agency_id", null: false
+    t.integer "cfr_chapter_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agency_id", "cfr_chapter_id"], name: "index_agency_chapter_mappings_on_agency_and_chapter", unique: true
+    t.index ["agency_id"], name: "index_agency_chapter_mappings_on_agency_id"
+    t.index ["cfr_chapter_id"], name: "index_agency_chapter_mappings_on_cfr_chapter_id"
+  end
+
   create_table "cfr_appendix_versions", force: :cascade do |t|
     t.integer "cfr_appendix_id", null: false
     t.integer "snapshot_id", null: false
@@ -321,6 +344,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_184230) do
     t.index ["number"], name: "index_titles_on_number", unique: true
   end
 
+  add_foreign_key "agencies", "agencies", column: "parent_agency_id"
+  add_foreign_key "agency_chapter_mappings", "agencies"
+  add_foreign_key "agency_chapter_mappings", "cfr_chapters"
   add_foreign_key "cfr_appendix_versions", "cfr_appendixes"
   add_foreign_key "cfr_appendix_versions", "snapshots"
   add_foreign_key "cfr_appendixes", "cfr_parts"

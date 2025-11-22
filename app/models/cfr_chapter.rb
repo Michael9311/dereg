@@ -22,6 +22,8 @@ class CfrChapter < ApplicationRecord
   belongs_to :cfr_title
   has_many :chapter_versions, class_name: "CfrChapterVersion", dependent: :destroy
   has_many :parts, class_name: "CfrPart", dependent: :destroy
+  has_many :agency_chapter_mappings, dependent: :destroy
+  has_many :agencies, through: :agency_chapter_mappings
 
   # Validations
   validates :number, presence: true
