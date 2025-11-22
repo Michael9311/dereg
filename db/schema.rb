@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_183559) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_183912) do
   create_table "cfr_appendix_versions", force: :cascade do |t|
     t.integer "cfr_appendix_id", null: false
     t.integer "snapshot_id", null: false
@@ -173,10 +173,13 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_183559) do
     t.datetime "fetched_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "word_count", default: 0, null: false
+    t.integer "character_count", default: 0, null: false
     t.index ["content_hash"], name: "index_snapshots_on_content_hash"
     t.index ["snapshot_date"], name: "index_snapshots_on_snapshot_date"
     t.index ["title", "snapshot_date", "part"], name: "index_snapshots_uniqueness", unique: true
     t.index ["title"], name: "index_snapshots_on_title"
+    t.index ["word_count"], name: "index_snapshots_on_word_count"
   end
 
   create_table "titles", force: :cascade do |t|

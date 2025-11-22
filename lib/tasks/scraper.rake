@@ -278,6 +278,48 @@ namespace :scraper do
     puts "\n✓ All snapshots parsed!"
   end
 
+  desc "Backfill word counts for snapshots from their section versions"
+  task backfill_snapshot_word_counts: :environment do
+    puts "=" * 60
+    puts "Backfilling Snapshot Word Counts"
+    puts "=" * 60
+    puts
+
+    snapshots = Snapshot.all
+    total = snapshots.count
+    puts "Found #{total} snapshots to process"
+    puts
+
+    start_time = Time.current
+    processed = 0
+
+    snapshots.each do |snapshot|
+      total_words = CfrSectionVersion.where(snapshot: snapshot).sum(:word_count)
+      total_chars = CfrSectionVersion.where(snapshot: snapshot).sum(:character_count)
+
+      snapshot.update!(
+        word_count: total_words,
+        character_count: total_chars
+      )
+
+      processed += 1
+      puts "✓ [#{processed}/#{total}] Snapshot #{snapshot.id} (#{snapshot.snapshot_date}): #{total_words.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse} words"
+    end
+
+    elapsed_time = (Time.current - start_time).round(2)
+
+    puts
+    puts "=" * 60
+    puts "✓ Backfill complete!"
+    puts
+    puts "Summary:"
+    puts "  Snapshots processed: #{processed}"
+    puts "  Time elapsed:        #{elapsed_time}s"
+    puts "  Total words:         #{Snapshot.sum(:word_count).to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse}"
+    puts
+    puts "=" * 60
+  end
+
   desc "Backfill word and character counts for existing section versions"
   task backfill_word_counts: :environment do
     puts "=" * 60

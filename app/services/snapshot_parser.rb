@@ -39,6 +39,9 @@ class SnapshotParser
           end
         end
       end
+
+      # Update snapshot with aggregate word counts
+      update_snapshot_word_counts
     end
 
     Rails.logger.info "✓ Parsed snapshot #{snapshot.id}"
@@ -170,5 +173,16 @@ class SnapshotParser
     return 0 if text.blank?
     # Count all characters including whitespace
     text.length
+  end
+
+  def update_snapshot_word_counts
+    # Sum up all section versions created from this snapshot
+    total_words = CfrSectionVersion.where(snapshot: snapshot).sum(:word_count)
+    total_chars = CfrSectionVersion.where(snapshot: snapshot).sum(:character_count)
+
+    snapshot.update!(
+      word_count: total_words,
+      character_count: total_chars
+    )
   end
 end
