@@ -1,8 +1,8 @@
 class AgenciesController < ApplicationController
   def index
-    # Get all parent agencies (top-level) with their child agencies
+    # Get all parent agencies (top-level) with their child agencies and precomputed aggregates
     @parent_agencies = Agency.where(parent_agency_id: nil)
-                             .includes(:child_agencies, :cfr_chapters)
+                             .includes(:child_agencies, :cfr_chapters, :agency_snapshot_aggregate)
                              .order(:sortable_name)
 
     # Get latest snapshot date for word counts

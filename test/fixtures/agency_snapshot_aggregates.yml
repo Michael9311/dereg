@@ -1,0 +1,27 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+# == Schema Information
+#
+# Table name: agency_snapshot_aggregates
+#
+#  id                :integer          not null, primary key
+#  sampled_snapshots :json
+#  created_at        :datetime         not null
+#  updated_at        :datetime         not null
+#  agency_id         :integer          not null
+#
+# Indexes
+#
+#  index_agency_snapshot_aggregates_on_agency_id  (agency_id) UNIQUE
+#
+# Foreign Keys
+#
+#  agency_id  (agency_id => agencies.id)
+#
+one:
+  agency: one
+  sampled_snapshots: 
+
+two:
+  agency: two
+  sampled_snapshots: 

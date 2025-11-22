@@ -28,6 +28,7 @@ class Agency < ApplicationRecord
   has_many :agency_chapter_mappings, dependent: :destroy
   has_many :cfr_chapters, through: :agency_chapter_mappings
   has_many :agency_snapshots, dependent: :destroy
+  has_one :agency_snapshot_aggregate, dependent: :destroy
 
   # Validations
   validates :slug, presence: true, uniqueness: true

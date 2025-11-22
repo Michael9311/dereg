@@ -26,6 +26,9 @@
           <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
             Word Count
           </th>
+          <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+            Trend
+          </th>
         </tr>
       </thead>
       <tbody class="bg-white divide-y divide-gray-200">
@@ -67,6 +70,18 @@
                 <% end %>
               <% else %>
                 <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4">
+              <% if agency.agency_snapshot_aggregate&.sampled_snapshots.present? %>
+                <div style="height: 40px; width: 150px;">
+                  <canvas
+                    data-controller="agency-wordcount-sparkline"
+                    data-agency-wordcount-sparkline-data-value="<%= agency.agency_snapshot_aggregate.sampled_snapshots.to_json %>">
+                  </canvas>
+                </div>
+              <% else %>
+                <span class="text-gray-400 text-xs">—</span>
               <% end %>
             </td>
           </tr>
