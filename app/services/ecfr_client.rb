@@ -1,0 +1,75 @@
+require "httparty"
+
+class EcfrClient
+  include HTTParty
+  base_uri "https://ecfr.gov/api/versioner/v1"
+
+  class Error < StandardError; end
+  class RequestError < Error; end
+  class ParseError < Error; end
+
+  def initialize
+    @default_options = {
+      headers: {
+        "User-Agent" => "USDS-Challenge-Scraper/1.0",
+        "Accept" => "application/json"
+      },
+      timeout: 30,
+      open_timeout: 10
+    }
+  end
+
+  def fetch_versions(title:)
+    endpoint = "/versions/title-#{title}.json"
+
+    response = make_request_with_retry(endpoint)
+    parse_response(response)
+  rescue JSON::ParserError => e
+    raise ParseError, "Failed to parse JSON response: #{e.message}"
+  rescue StandardError => e
+    raise RequestError, "Request failed: #{e.message}"
+  end
+
+  private
+
+  def make_request_with_retry(endpoint, retries: 3)
+    attempts = 0
+
+    begin
+      attempts += 1
+      response = self.class.get(endpoint, @default_options)
+
+      handle_response(response, attempts, retries)
+    rescue HTTParty::Error, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
+      if attempts < retries
+        Rails.logger.warn "Network error: #{e.message}. Retrying (#{attempts}/#{retries})..."
+        sleep(2 ** attempts)
+        retry
+      else
+        raise RequestError, "Network error after #{retries} retries: #{e.message}"
+      end
+    end
+  end
+
+  def handle_response(response, attempts, retries)
+    case response.code
+    when 200..299
+      response
+    when 429, 503
+      if attempts < retries
+        sleep_time = 2 ** attempts
+        Rails.logger.warn "Rate limited or service unavailable (#{response.code}). Retrying in #{sleep_time}s..."
+        sleep(sleep_time)
+        raise Errno::EAGAIN
+      else
+        raise RequestError, "Request failed after #{retries} retries: #{response.code} #{response.message}"
+      end
+    else
+      raise RequestError, "HTTP #{response.code}: #{response.message}"
+    end
+  end
+
+  def parse_response(response)
+    response.parsed_response
+  end
+end

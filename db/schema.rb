@@ -10,7 +10,28 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_21_022007) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_173125) do
+  create_table "content_versions", force: :cascade do |t|
+    t.date "date"
+    t.date "amendment_date"
+    t.date "issue_date"
+    t.string "identifier"
+    t.string "name"
+    t.string "part"
+    t.string "subpart"
+    t.string "title"
+    t.string "version_type"
+    t.boolean "substantive"
+    t.boolean "removed"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["date"], name: "index_content_versions_on_date"
+    t.index ["part"], name: "index_content_versions_on_part"
+    t.index ["title", "part", "identifier", "date"], name: "index_content_versions_uniqueness", unique: true
+    t.index ["title", "part", "identifier"], name: "index_content_versions_on_title_part_identifier"
+    t.index ["title"], name: "index_content_versions_on_title"
+  end
+
   create_table "titles", force: :cascade do |t|
     t.integer "number", null: false
     t.string "name"
