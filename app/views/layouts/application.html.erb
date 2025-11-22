@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Dereg" %></title>
+    <title><%= content_for(:title) || "Regometer" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -22,8 +22,25 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+  <body class="bg-gray-50">
+    <nav class="bg-white border-b border-gray-200 fixed w-full top-0 z-50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+          <div class="flex items-center">
+            <%= link_to root_path, class: "flex items-center space-x-3" do %>
+              <div class="text-2xl font-bold text-blue-600">Regometer</div>
+              <div class="text-sm text-gray-500 hidden sm:block">Federal Regulation Analytics</div>
+            <% end %>
+          </div>
+          <div class="flex items-center space-x-6">
+            <%= link_to "Titles", cfr_titles_path, class: "text-gray-700 hover:text-blue-600 font-medium transition-colors" %>
+            <%= link_to "Agencies", "#", class: "text-gray-700 hover:text-blue-600 font-medium transition-colors" %>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container mx-auto mt-20 px-5 flex">
       <%= yield %>
     </main>
   </body>
