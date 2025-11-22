@@ -47,11 +47,10 @@ class VersionScraper
     versions.each_slice(500) do |batch|
       records = batch.map { |version_data| transform_version(version_data) }
 
-      # Use upsert_all to handle duplicates gracefully
-      # Note: This requires a unique constraint. For now, we'll use insert_all with on_duplicate: :skip
+      # Use insert_all to handle duplicates gracefully
       result = ContentVersion.insert_all(
         records,
-        unique_by: [ :title, :part, :identifier, :date ],
+        unique_by: [ :title, :part, :identifier, :date, :issue_date ],
         returning: false
       )
 

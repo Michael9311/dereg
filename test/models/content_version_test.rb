@@ -23,7 +23,7 @@
 #  index_content_versions_on_part                   (part)
 #  index_content_versions_on_title                  (title)
 #  index_content_versions_on_title_part_identifier  (title,part,identifier)
-#  index_content_versions_uniqueness                (title,part,identifier,date) UNIQUE
+#  index_content_versions_uniqueness                (title,part,identifier,date,issue_date) UNIQUE
 #
 require "test_helper"
 
