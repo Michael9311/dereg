@@ -1,6 +1,10 @@
 Rails.application.routes.draw do
   # CFR browsing
-  resources :cfr_titles, only: [ :index, :show ], path: "cfr"
+  resources :cfr_titles, only: [ :index, :show ], path: "cfr" do
+    member do
+      get :show_with_text
+    end
+  end
   root "cfr_titles#index"
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

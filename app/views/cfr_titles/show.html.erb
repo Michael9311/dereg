@@ -107,8 +107,16 @@
         <p>Currently viewing: <strong class="text-blue-600"><%= @as_of_date.strftime("%B %d, %Y") %></strong></p>
       </div>
     </div>
+
+    <!-- View Full Text Button -->
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-2">View Regulatory Text</h2>
+      <p class="text-sm text-gray-600 mb-4">View the complete regulatory text for this title as of <%= @as_of_date.strftime("%B %d, %Y") %></p>
+      <%= link_to "View Full Regulatory Text →", show_with_text_cfr_title_path(@title.number, date: @as_of_date), class: "inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg transition-colors" %>
+    </div>
   <% end %>
 
+  <!-- Summary Structure -->
   <% @chapters.each do |chapter| %>
     <% chapter_version = chapter.version_at(@as_of_date) %>
     <% next unless chapter_version %>
@@ -119,62 +127,16 @@
         <span class="text-gray-600 font-normal">- <%= chapter_version.name %></span>
       </h2>
 
-      <% chapter.parts.sort_by(&:number).each do |part| %>
-        <% part_version = part.version_at(@as_of_date) %>
-        <% next unless part_version %>
+      <div class="ml-4">
+        <% chapter.parts.sort_by(&:number).each do |part| %>
+          <% part_version = part.version_at(@as_of_date) %>
+          <% next unless part_version %>
 
-        <div class="ml-4 mb-6">
-          <h3 class="text-xl font-semibold mb-3 text-blue-800">
-            Part <%= part.number %> - <%= part_version.name %>
-          </h3>
-
-          <div class="ml-6 space-y-2">
-            <% part.sections.sort_by(&:number).each do |section| %>
-              <% section_version = section.version_at(@as_of_date) %>
-              <% next unless section_version %>
-
-              <details class="border-l-2 border-gray-300 pl-4 py-2 hover:bg-gray-50">
-                <summary class="cursor-pointer font-medium">
-                  <%= section.identifier %> - <%= section_version.subject %>
-                  <% if section_version.removed %>
-                    <span class="text-red-600 text-sm">[REMOVED]</span>
-                  <% end %>
-                </summary>
-                <div class="mt-3 ml-4 text-gray-700 whitespace-pre-wrap">
-                  <%= section_version.content %>
-                </div>
-                <div class="mt-2 text-xs text-gray-500">
-                  Valid from: <%= section_version.valid_from %>
-                  <% if section_version.valid_to %>
-                    to <%= section_version.valid_to %>
-                  <% else %>
-                    (current)
-                  <% end %>
-                </div>
-              </details>
-            <% end %>
+          <div class="mb-2 text-gray-700">
+            <span class="font-semibold">Part <%= part.number %>:</span> <%= part_version.name %>
           </div>
-
-          <% if part.appendixes.any? %>
-            <div class="ml-6 mt-4">
-              <h4 class="font-semibold text-gray-700 mb-2">Appendixes</h4>
-              <% part.appendixes.sort_by(&:letter).each do |appendix| %>
-                <% appendix_version = appendix.version_at(@as_of_date) %>
-                <% next unless appendix_version %>
-
-                <details class="border-l-2 border-green-300 pl-4 py-2 hover:bg-gray-50">
-                  <summary class="cursor-pointer font-medium">
-                    Appendix <%= appendix.letter %> - <%= appendix_version.name %>
-                  </summary>
-                  <div class="mt-3 ml-4 text-gray-700 whitespace-pre-wrap">
-                    <%= appendix_version.content %>
-                  </div>
-                </details>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
+        <% end %>
+      </div>
     </div>
   <% end %>
 
