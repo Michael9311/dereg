@@ -57,6 +57,107 @@ namespace :scraper do
     end
   end
 
+  desc "Download XML snapshots for a specific title"
+  task :download_snapshots, [:title] => :environment do |t, args|
+    title = args[:title] || raise("Title required. Usage: bin/rails \"scraper:download_snapshots[1]\"")
+
+    puts "=" * 60
+    puts "eCFR Snapshot Downloader"
+    puts "=" * 60
+    puts "Downloading snapshots for Title #{title}..."
+    puts
+
+    begin
+      start_time = Time.current
+      downloader = SnapshotDownloader.new
+      result = downloader.download_title(title)
+
+      elapsed_time = (Time.current - start_time).round(2)
+
+      puts
+      puts "✓ Download complete!"
+      puts
+      puts "Summary:"
+      puts "  Title:              #{result[:title]}"
+      puts "  Total dates:        #{result[:total_dates]}"
+      puts "  Successfully downloaded: #{result[:successful]}"
+      puts "  Skipped (exists):   #{result[:skipped]}"
+      puts "  Failed:             #{result[:failed]}"
+      puts "  Time elapsed:       #{elapsed_time}s"
+      puts
+
+      # Report storage statistics
+      count = Snapshot.where(title: title).count
+      total_size = Snapshot.where(title: title).sum(:size_bytes)
+      avg_size = count > 0 ? total_size / count : 0
+
+      puts "Storage Statistics:"
+      puts "  Snapshots stored:   #{count}"
+      puts "  Total size:         #{format_bytes(total_size)}"
+      puts "  Average size:       #{format_bytes(avg_size)}"
+      puts
+      puts "=" * 60
+
+    rescue => e
+      puts
+      puts "✗ Error: #{e.message}"
+      puts e.backtrace.first(5).join("\n")
+      puts
+      exit 1
+    end
+  end
+
+  desc "Download XML snapshots for all titles"
+  task download_all_snapshots: :environment do
+    puts "=" * 60
+    puts "eCFR Snapshot Downloader - All Titles"
+    puts "=" * 60
+    puts
+
+    # Get titles that have version data
+    titles = ContentVersion.distinct.pluck(:title).sort
+
+    if titles.empty?
+      puts "No titles found. Please run fetch_versions first."
+      exit 1
+    end
+
+    puts "Found #{titles.count} titles with version data: #{titles.join(', ')}"
+    puts
+
+    overall_start = Time.current
+    overall_stats = { successful: 0, skipped: 0, failed: 0 }
+
+    titles.each do |title|
+      puts "\n" + "=" * 60
+      puts "Downloading Title #{title}..."
+      puts "=" * 60
+
+      downloader = SnapshotDownloader.new
+      result = downloader.download_title(title)
+
+      overall_stats[:successful] += result[:successful]
+      overall_stats[:skipped] += result[:skipped]
+      overall_stats[:failed] += result[:failed]
+
+      puts "Title #{title} complete: #{result[:successful]} downloaded, #{result[:skipped]} skipped, #{result[:failed]} failed"
+
+      # Be nice to the API between titles
+      sleep(2)
+    end
+
+    elapsed_time = (Time.current - overall_start).round(2)
+
+    puts "\n" + "=" * 60
+    puts "All titles complete!"
+    puts "=" * 60
+    puts "Total successful: #{overall_stats[:successful]}"
+    puts "Total skipped:    #{overall_stats[:skipped]}"
+    puts "Total failed:     #{overall_stats[:failed]}"
+    puts "Time elapsed:     #{elapsed_time}s"
+    puts "=" * 60
+  end
+
   desc "List available titles"
   task list_titles: :environment do
     puts "eCFR Titles (typically 1-50)"
@@ -73,6 +174,16 @@ namespace :scraper do
       end
     else
       puts "  (none)"
+    end
+  end
+
+  def format_bytes(bytes)
+    if bytes < 1024
+      "#{bytes} B"
+    elsif bytes < 1024 * 1024
+      "#{(bytes / 1024.0).round(1)} KB"
+    else
+      "#{(bytes / 1024.0 / 1024.0).round(2)} MB"
     end
   end
 end

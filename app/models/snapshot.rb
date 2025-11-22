@@ -47,10 +47,18 @@ class Snapshot < ApplicationRecord
 
   # Calculate content hash before save
   before_save :calculate_content_hash, if: -> { xml_content.present? && content_hash.blank? }
+  before_save :ensure_utf8_encoding
 
   private
 
   def calculate_content_hash
     self.content_hash = Digest::MD5.hexdigest(xml_content)
+  end
+
+  def ensure_utf8_encoding
+    if xml_content.present?
+      # Force encoding to UTF-8, replacing invalid characters
+      self.xml_content = xml_content.force_encoding('UTF-8').scrub('?')
+    end
   end
 end
