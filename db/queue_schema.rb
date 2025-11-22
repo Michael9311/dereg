@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_213413) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_235128) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -187,6 +187,21 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_213413) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["number"], name: "index_cfr_titles_on_number", unique: true
+  end
+
+  create_table "chapter_snapshots", force: :cascade do |t|
+    t.string "title"
+    t.date "snapshot_date"
+    t.string "chapter"
+    t.text "xml_content"
+    t.integer "size_bytes"
+    t.string "source_url"
+    t.datetime "fetched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["snapshot_date"], name: "index_chapter_snapshots_on_snapshot_date"
+    t.index ["title", "snapshot_date", "chapter"], name: "index_chapter_snapshots_on_title_date_chapter", unique: true
+    t.index ["title"], name: "index_chapter_snapshots_on_title"
   end
 
   create_table "content_versions", force: :cascade do |t|

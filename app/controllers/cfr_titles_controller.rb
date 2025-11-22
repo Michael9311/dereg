@@ -1,6 +1,6 @@
 class CfrTitlesController < ApplicationController
   def index
-    @titles = CfrTitle.all.order(:name)
+    @titles = CfrTitle.all.order(Arel.sql("CAST(number AS INTEGER)"))
   end
 
   def show

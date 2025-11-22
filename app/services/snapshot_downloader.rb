@@ -5,7 +5,7 @@ class SnapshotDownloader
     @client = client
   end
 
-  def download_title(title, sample: false, sample_strategy: :quarterly)
+  def download_title(title, sample: true, sample_strategy: :quarterly)
     # Get all unique issue_dates for this title (issue_date is what the /full/ API uses)
     all_dates = ContentVersion
       .where(title: title)
@@ -17,17 +17,17 @@ class SnapshotDownloader
 
     # If sampling, select snapshots based on strategy
     dates = if sample
-              case sample_strategy
-              when :yearly
-                sample_yearly(all_dates)
-              when :quarterly
-                sample_quarterly(all_dates)
-              else
-                all_dates
-              end
-            else
-              all_dates
-            end
+      case sample_strategy
+      when :yearly
+        sample_yearly(all_dates)
+      when :quarterly
+        sample_quarterly(all_dates)
+      else
+        all_dates
+      end
+    else
+      all_dates
+    end
 
     if sample
       Rails.logger.info "Found #{all_dates.count} total dates for Title #{title}, sampling #{dates.count} #{sample_strategy} snapshots"
@@ -74,13 +74,11 @@ class SnapshotDownloader
     }
   end
 
-  private
-
   def download_snapshot(title:, date:)
     # Skip if already downloaded
     if Snapshot.exists_for?(title: title, date: date)
       Rails.logger.debug "Skipping Title #{title}, #{date} (already exists)"
-      return { status: :skipped }
+      return {status: :skipped}
     end
 
     begin
@@ -90,74 +88,26 @@ class SnapshotDownloader
       if xml
         save_snapshot(title: title, date: date, xml: xml)
         Rails.logger.info "✓ Downloaded Title #{title}, #{date} (#{format_bytes(xml.bytesize)})"
-        { status: :success }
+        {status: :success}
       else
-        Rails.logger.warn "Title #{title}, #{date} returned 404. Trying part-by-part download..."
-        download_by_parts(title: title, date: date)
+        # TODO: Write to failures table
       end
-
     rescue EcfrClient::RequestError => e
       # If timeout, try downloading by parts
       if e.message.include?("timeout") || e.message.include?("504")
-        Rails.logger.warn "Timeout for Title #{title}, #{date}. Trying part-by-part download..."
-        download_by_parts(title: title, date: date)
+        Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{error_msg}"
+        # TODO: Write to failures table
+
       else
         error_msg = e.message
-        Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{error_msg}"
-        { status: :failed, error: error_msg }
+        {status: :failed, error: error_msg}
+        # TODO: Write to failures table
+
       end
     rescue => e
       error_msg = e.message
       Rails.logger.error "✗ Unexpected error downloading Title #{title}, #{date}: #{error_msg}"
-      { status: :failed, error: error_msg }
-    end
-  end
-
-  def download_by_parts(title:, date:)
-    # Get parts that existed on this issue_date
-    parts = ContentVersion
-      .where(title: title, issue_date: date)
-      .select(:part)
-      .distinct
-      .pluck(:part)
-      .compact
-
-    if parts.empty?
-      error_msg = "No parts found"
-      Rails.logger.error "No parts found for Title #{title}, #{date}"
-      return { status: :failed, error: error_msg }
-    end
-
-    Rails.logger.info "Downloading Title #{title}, #{date} in #{parts.count} parts..."
-
-    successful_parts = 0
-    failed_parts = []
-
-    parts.each do |part|
-      next if Snapshot.exists_for?(title: title, date: date, part: part)
-
-      begin
-        xml = @client.fetch_full_xml(title: title, date: date, part: part)
-
-        if xml
-          save_snapshot(title: title, date: date, part: part, xml: xml)
-          Rails.logger.info "  ✓ Downloaded Part #{part} (#{format_bytes(xml.bytesize)})"
-          successful_parts += 1
-          sleep(0.3) # Shorter delay between parts
-        else
-          Rails.logger.warn "  ✗ Part #{part} returned 404"
-          failed_parts << part
-        end
-      rescue => e
-        Rails.logger.error "  ✗ Failed to download Part #{part}: #{e.message}"
-        failed_parts << part
-      end
-    end
-
-    if successful_parts > 0
-      { status: :success }
-    else
-      { status: :failed, error: "All #{parts.count} parts failed (e.g., parts #{failed_parts.first(3).join(', ')})" }
+      {status: :failed, error: error_msg}
     end
   end
 

@@ -30,9 +30,14 @@ class EcfrClient
     raise RequestError, "Request failed: #{e.message}"
   end
 
-  def fetch_full_xml(title:, date:, part: nil)
+  def fetch_full_xml(title:, date:, part: nil, chapter: nil)
     endpoint = "/full/#{date}/title-#{title}.xml"
-    endpoint += "?part=#{part}" if part
+
+    # Add query parameters
+    params = []
+    params << "chapter=#{chapter}" if chapter
+    params << "part=#{part}" if part
+    endpoint += "?#{params.join('&')}" if params.any?
 
     # Need to override Accept header for XML
     options = @default_options.merge(
@@ -103,6 +108,7 @@ class EcfrClient
   end
 
   def parse_response(response)
-    response.parsed_response
+    # The API returns application/octet-stream for JSON, so we need to manually parse
+    JSON.parse(response.body)
   end
 end
