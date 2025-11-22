@@ -25,11 +25,6 @@ class CfrTitlesController < ApplicationController
                   end
 
     @title_version = @title.version_at(@as_of_date)
-
-    # Just load structure for counts - no full text content
-    @chapters = @title.chapters
-                      .includes(:chapter_versions, parts: [:part_versions])
-                      .order(:number)
   end
 
   def show_with_text

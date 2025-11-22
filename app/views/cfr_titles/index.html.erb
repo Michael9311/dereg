@@ -7,13 +7,19 @@
     <% if @titles.any? %>
       <div class="space-y-2">
         <% @titles.each do |title| %>
-          <div class="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50">
-            <%= link_to cfr_title_path(title.number), class: "block" do %>
-              <div class="font-semibold text-lg">Title <%= title.number %></div>
-              <% if title.current_version %>
-                <div class="text-gray-600"><%= title.current_version.name %></div>
-              <% end %>
-            <% end %>
+          <div class="border-l-4 border-blue-500 pl-4 py-3 hover:bg-gray-50">
+            <div class="flex items-center justify-between">
+              <div class="flex-1">
+                <div class="font-semibold text-lg">Title <%= title.number %></div>
+                <% if title.current_version %>
+                  <div class="text-gray-600"><%= title.current_version.name %></div>
+                <% end %>
+              </div>
+              <div class="flex gap-2">
+                <%= link_to "Analytics", cfr_title_path(title.number), class: "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors" %>
+                <%= link_to "Full Text", show_with_text_cfr_title_path(title.number), class: "px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded transition-colors" %>
+              </div>
+            </div>
           </div>
         <% end %>
       </div>
