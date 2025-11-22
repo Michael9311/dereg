@@ -34,13 +34,13 @@
           </div>
           <div class="flex items-center space-x-6">
             <%= link_to "Titles", cfr_titles_path, class: "text-gray-700 hover:text-blue-600 font-medium transition-colors" %>
-            <%= link_to "Agencies", "#", class: "text-gray-700 hover:text-blue-600 font-medium transition-colors" %>
+            <%= link_to "Agencies", agencies_path, class: "text-gray-700 hover:text-blue-600 font-medium transition-colors" %>
           </div>
         </div>
       </div>
     </nav>
 
-    <main class="container mx-auto mt-20 px-5 flex">
+    <main class="mt-20 px-5">
       <%= yield %>
     </main>
   </body>

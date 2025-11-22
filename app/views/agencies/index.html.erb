@@ -1,0 +1,77 @@
+<div class="max-w-7xl mx-auto px-4 py-8 w-full">
+  <h1 class="text-3xl font-bold mb-6">Federal Agencies</h1>
+
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <p class="text-gray-600">
+      <%= pluralize(@parent_agencies.count, 'agency') %> with regulatory authority in the Code of Federal Regulations
+    </p>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-auto">
+            Agency
+          </th>
+          <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+            Acronym
+          </th>
+          <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+            CFR Chapters
+          </th>
+          <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+            Sub-Agencies
+          </th>
+          <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+            Word Count
+          </th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% @parent_agencies.each do |agency| %>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4">
+              <%= link_to agency_path(agency), class: "text-blue-600 hover:text-blue-800 font-medium" do %>
+                <%= agency.display_name || agency.name %>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-500">
+              <%= agency.short_name %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% if agency.cfr_chapters.count > 0 %>
+                <%= agency.cfr_chapters.count %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% if agency.child_agencies.count > 0 %>
+                <%= agency.child_agencies.count %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% if agency.cfr_chapters.any? %>
+                <% begin %>
+                  <% word_count = agency.word_count_at(@latest_snapshot_date) %>
+                  <% if word_count > 0 %>
+                    <%= number_with_delimiter(word_count) %>
+                  <% else %>
+                    <span class="text-gray-400">—</span>
+                  <% end %>
+                <% rescue => e %>
+                  <span class="text-red-500 text-xs">Error</span>
+                <% end %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

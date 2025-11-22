@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  # Agencies
+  resources :agencies, only: [ :index, :show ]
+
   # CFR browsing
   resources :cfr_titles, only: [ :index, :show ], path: "cfr" do
     member do

@@ -1,0 +1,131 @@
+<div class="max-w-6xl mx-auto px-4 py-8 w-full">
+  <div class="mb-6">
+    <%= link_to "← All Agencies", agencies_path, class: "text-blue-600 hover:text-blue-800" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h1 class="text-3xl font-bold mb-2"><%= @agency.display_name || @agency.name %></h1>
+    <% if @agency.short_name.present? %>
+      <p class="text-xl text-gray-700 mb-2"><%= @agency.short_name %></p>
+    <% end %>
+
+    <% if @agency.parent_agency %>
+      <p class="text-sm text-gray-600 mb-4">
+        Part of <%= link_to @agency.parent_agency.display_name || @agency.parent_agency.name, agency_path(@agency.parent_agency), class: "text-blue-600 hover:text-blue-800" %>
+      </p>
+    <% end %>
+  </div>
+
+  <% if @agency.cfr_chapters.any? %>
+    <!-- Word Count Chart -->
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-2">Regulatory Word Count Over Time</h2>
+      <p class="text-sm text-gray-600 mb-6">Total words across all chapters managed by this agency</p>
+
+      <% if @snapshot_dates.any? %>
+        <%
+          # Compute word counts for each snapshot date
+          word_counts = @snapshot_dates.map { |date| @agency.word_count_at(date) }
+          max_words = word_counts.max
+        %>
+
+        <% if max_words && max_words > 0 %>
+          <div class="space-y-3">
+            <% @snapshot_dates.each_with_index do |date, index| %>
+              <% word_count = word_counts[index] %>
+              <% is_selected = date == @as_of_date %>
+              <div class="group">
+                <%= link_to agency_path(@agency, date: date), class: "block" do %>
+                  <div class="flex items-center gap-3">
+                    <div class="w-24 text-xs text-gray-600 font-medium flex-shrink-0">
+                      <%= date.strftime("%b %d, %Y") %>
+                    </div>
+                    <div class="flex-1">
+                      <div class="relative">
+                        <div class="h-8 bg-gray-100 rounded overflow-hidden">
+                          <div class="h-full transition-all duration-300 <%= is_selected ? 'bg-blue-600' : 'bg-blue-400 group-hover:bg-blue-500' %>"
+                               style="width: <%= (word_count.to_f / max_words * 100).round(2) %>%">
+                          </div>
+                        </div>
+                        <div class="absolute inset-0 flex items-center px-3">
+                          <span class="text-xs font-semibold <%= word_count > max_words * 0.5 ? 'text-white' : 'text-gray-700' %>">
+                            <%= number_with_delimiter(word_count) %> words
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-gray-200">
+            <div class="flex justify-between text-sm text-gray-600">
+              <div>
+                <span class="font-semibold">Earliest:</span>
+                <%= number_with_delimiter(word_counts.first) %> words
+              </div>
+              <div>
+                <span class="font-semibold">Latest:</span>
+                <%= number_with_delimiter(word_counts.last) %> words
+              </div>
+              <div>
+                <% change = word_counts.last - word_counts.first %>
+                <% percent_change = word_counts.first > 0 ? (change.to_f / word_counts.first * 100).round(1) : 0 %>
+                <span class="font-semibold">Change:</span>
+                <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                  <%= change >= 0 ? '+' : '' %><%= number_with_delimiter(change) %>
+                  (<%= percent_change %>%)
+                </span>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="text-gray-500">No historical data available yet.</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <!-- CFR Chapters -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-4">CFR Chapters</h2>
+
+    <% if @chapters.any? %>
+      <div class="space-y-2">
+        <% @chapters.each do |chapter| %>
+          <div class="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50">
+            <div class="font-semibold">
+              Title <%= chapter.cfr_title.number %>, Chapter <%= chapter.number %>
+            </div>
+            <% chapter_version = chapter.version_at(@as_of_date) %>
+            <% if chapter_version %>
+              <div class="text-sm text-gray-600"><%= chapter_version.name %></div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-gray-500">This agency has no CFR chapter references in the currently scraped data.</p>
+    <% end %>
+  </div>
+
+  <!-- Child Agencies -->
+  <% if @agency.child_agencies.any? %>
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-4">Sub-Agencies (<%= @agency.child_agencies.count %>)</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <% @agency.child_agencies.order(:sortable_name).each do |child| %>
+          <%= link_to agency_path(child), class: "block border-l-4 border-gray-300 pl-4 py-2 hover:bg-gray-50 hover:border-blue-500 transition-colors" do %>
+            <div class="font-semibold"><%= child.display_name || child.name %></div>
+            <% if child.short_name.present? %>
+              <div class="text-sm text-gray-500"><%= child.short_name %></div>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>
