@@ -21,19 +21,24 @@ class SnapshotDownloader
     failed = 0
 
     dates.each_with_index do |date, index|
+      puts "  [#{index + 1}/#{dates.count}] Downloading #{date}..." if index % 5 == 0 || index == 0
+
       result = download_snapshot(title: title, date: date)
 
       case result
       when :success
         successful += 1
+        puts "    ✓ #{date} downloaded"
       when :skipped
         skipped += 1
       when :failed
         failed += 1
+        puts "    ✗ #{date} failed"
       end
 
-      # Progress indicator
+      # Progress indicator every 10
       if (index + 1) % 10 == 0
+        puts "  Progress: #{index + 1}/#{dates.count} (#{successful} downloaded, #{skipped} skipped, #{failed} failed)"
         Rails.logger.info "Progress: #{index + 1}/#{dates.count} dates processed"
       end
 

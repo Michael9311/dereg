@@ -438,6 +438,59 @@ namespace :scraper do
     puts "=" * 60
   end
 
+  desc "Enqueue background jobs to scrape all titles (3-50)"
+  task scrape_all_titles: :environment do
+    puts "=" * 60
+    puts "Enqueuing Background Jobs for All Titles"
+    puts "=" * 60
+    puts
+
+    # Titles 1 and 2 are already done, so start from 3
+    titles = (3..50).to_a
+
+    # Skip titles we've already processed (check if they have snapshots)
+    already_done = Snapshot.distinct.pluck(:title).map(&:to_i)
+    remaining_titles = titles - already_done
+
+    if remaining_titles.empty?
+      puts "All titles already have data. Titles processed: #{already_done.sort.join(', ')}"
+      puts
+      exit 0
+    end
+
+    puts "Already processed: #{already_done.sort.join(', ')}" if already_done.any?
+    puts "Will process: #{remaining_titles.join(', ')}"
+    puts
+    puts "Enqueuing #{remaining_titles.count} jobs..."
+    puts
+
+    remaining_titles.each do |title|
+      FetchVersionsJob.perform_later(title)
+      puts "✓ Enqueued Title #{title}"
+    end
+
+    puts
+    puts "=" * 60
+    puts "✓ #{remaining_titles.count} jobs enqueued!"
+    puts
+    puts "Jobs will run in parallel via Solid Queue."
+    puts "Monitor progress with: bin/rails runner \"puts SolidQueue::Job.count\""
+    puts "Or check logs: tail -f log/development.log"
+    puts
+    puts "=" * 60
+  end
+
+  desc "Enqueue a single title for processing"
+  task :scrape_title, [:title] => :environment do |t, args|
+    title = args[:title] || raise("Title required. Usage: bin/rails \"scraper:scrape_title[3]\"")
+
+    puts "Enqueuing Title #{title}..."
+    FetchVersionsJob.perform_later(title)
+    puts "✓ Job enqueued for Title #{title}"
+    puts
+    puts "Monitor progress: tail -f log/development.log"
+  end
+
   def format_bytes(bytes)
     if bytes < 1024
       "#{bytes} B"
