@@ -491,6 +491,96 @@ namespace :scraper do
     puts "Monitor progress: tail -f log/development.log"
   end
 
+  desc "Download sampled snapshots for a specific title (optional strategy: yearly or quarterly)"
+  task :download_sampled_snapshots, [:title, :strategy] => :environment do |t, args|
+    title = args[:title] || raise("Title required. Usage: bin/rails \"scraper:download_sampled_snapshots[1,yearly]\"")
+    strategy = (args[:strategy] || 'yearly').to_sym
+
+    unless [:yearly, :quarterly].include?(strategy)
+      puts "Invalid strategy: #{strategy}. Must be 'yearly' or 'quarterly'"
+      exit 1
+    end
+
+    puts "=" * 60
+    puts "eCFR Sampled Snapshot Downloader"
+    puts "=" * 60
+    puts "Enqueuing #{strategy} sampled snapshot download for Title #{title}..."
+    puts
+
+    DownloadSampledSnapshotsJob.perform_later(title, strategy: strategy)
+    puts "✓ Job enqueued for Title #{title} with #{strategy} sampling"
+    puts
+    puts "This will download #{strategy} snapshots (earliest + latest + one per #{strategy == :yearly ? 'year' : 'quarter'})."
+    puts "Monitor progress: tail -f log/development.log"
+    puts
+  end
+
+  desc "Download sampled snapshots for all titles, prioritized by size (optional strategy: yearly or quarterly, default: yearly)"
+  task :download_all_sampled_snapshots, [:strategy] => :environment do |t, args|
+    strategy = (args[:strategy] || 'yearly').to_sym
+
+    unless [:yearly, :quarterly].include?(strategy)
+      puts "Invalid strategy: #{strategy}. Must be 'yearly' or 'quarterly'"
+      exit 1
+    end
+
+    puts "=" * 60
+    puts "eCFR Sampled Snapshot Downloader - All Titles (#{strategy.to_s.upcase})"
+    puts "=" * 60
+    puts
+
+    # Get titles sorted by part count (smallest first)
+    titles_with_parts = ContentVersion
+      .group(:title)
+      .select("title, COUNT(DISTINCT part) as part_count")
+      .order("part_count ASC")
+      .map { |t| { title: t.title, part_count: t.part_count } }
+
+    if titles_with_parts.empty?
+      puts "No titles found. Please run fetch_versions first."
+      exit 1
+    end
+
+    # Check which already have snapshots
+    titles_with_snapshots = Snapshot.distinct.pluck(:title)
+
+    # Filter to missing titles
+    titles_to_download = titles_with_parts.reject { |t| titles_with_snapshots.include?(t[:title]) }
+
+    if titles_to_download.empty?
+      puts "All titles already have snapshots!"
+      puts "Titles with data: #{titles_with_snapshots.sort.join(', ')}"
+      exit 0
+    end
+
+    puts "Found #{titles_with_parts.length} titles total"
+    puts "Already have snapshots: #{titles_with_snapshots.sort.join(', ')}" if titles_with_snapshots.any?
+    puts "Will download: #{titles_to_download.length} titles"
+    puts "Strategy: #{strategy} (earliest + latest + one per #{strategy == :yearly ? 'year' : 'quarter'})"
+    puts
+
+    puts "Enqueuing titles by size (smallest first):"
+    puts
+
+    titles_to_download.each_with_index do |title_data, index|
+      title = title_data[:title]
+      part_count = title_data[:part_count]
+
+      DownloadSampledSnapshotsJob.perform_later(title, strategy: strategy)
+      puts "  #{index + 1}. Title #{title} (#{part_count} parts) - enqueued"
+    end
+
+    puts
+    puts "=" * 60
+    puts "✓ #{titles_to_download.length} jobs enqueued!"
+    puts
+    puts "Each title will download ~#{strategy} snapshots (greatly reduced download time)."
+    puts "Monitor progress: tail -f log/development.log"
+    puts "Or check jobs: bin/rails runner \"puts SolidQueue::Job.count\""
+    puts
+    puts "=" * 60
+  end
+
   def format_bytes(bytes)
     if bytes < 1024
       "#{bytes} B"

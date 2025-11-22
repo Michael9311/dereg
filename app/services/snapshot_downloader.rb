@@ -5,9 +5,9 @@ class SnapshotDownloader
     @client = client
   end
 
-  def download_title(title)
+  def download_title(title, sample: false, sample_strategy: :quarterly)
     # Get all unique issue_dates for this title (issue_date is what the /full/ API uses)
-    dates = ContentVersion
+    all_dates = ContentVersion
       .where(title: title)
       .select(:issue_date)
       .distinct
@@ -15,7 +15,25 @@ class SnapshotDownloader
       .pluck(:issue_date)
       .compact # Remove any nil issue_dates
 
-    Rails.logger.info "Found #{dates.count} unique dates for Title #{title}"
+    # If sampling, select snapshots based on strategy
+    dates = if sample
+              case sample_strategy
+              when :yearly
+                sample_yearly(all_dates)
+              when :quarterly
+                sample_quarterly(all_dates)
+              else
+                all_dates
+              end
+            else
+              all_dates
+            end
+
+    if sample
+      Rails.logger.info "Found #{all_dates.count} total dates for Title #{title}, sampling #{dates.count} #{sample_strategy} snapshots"
+    else
+      Rails.logger.info "Found #{dates.count} unique dates for Title #{title}"
+    end
 
     successful = 0
     skipped = 0
@@ -169,5 +187,41 @@ class SnapshotDownloader
     else
       "#{(bytes / 1024.0 / 1024.0).round(2)} MB"
     end
+  end
+
+  def sample_yearly(dates)
+    return dates if dates.length <= 10
+
+    # Group dates by year
+    by_year = dates.group_by(&:year)
+
+    # Take the first date from each year
+    sampled = by_year.values.map(&:first).sort
+
+    # Always include the first and last dates
+    sampled.unshift(dates.first) unless sampled.include?(dates.first)
+    sampled << dates.last unless sampled.include?(dates.last)
+
+    sampled.uniq.sort
+  end
+
+  def sample_quarterly(dates)
+    return dates if dates.length <= 32
+
+    # Group dates by year and quarter
+    by_quarter = dates.group_by do |date|
+      year = date.year
+      quarter = (date.month - 1) / 3 + 1
+      "#{year}-Q#{quarter}"
+    end
+
+    # Take the first date from each quarter
+    sampled = by_quarter.values.map(&:first).sort
+
+    # Always include the first and last dates
+    sampled.unshift(dates.first) unless sampled.include?(dates.first)
+    sampled << dates.last unless sampled.include?(dates.last)
+
+    sampled.uniq.sort
   end
 end
