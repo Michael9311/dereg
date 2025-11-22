@@ -30,14 +30,47 @@ class EcfrClient
     raise RequestError, "Request failed: #{e.message}"
   end
 
+  def fetch_full_xml(title:, date:, part: nil)
+    endpoint = "/full/#{date}/title-#{title}.xml"
+    endpoint += "?part=#{part}" if part
+
+    # Need to override Accept header for XML
+    options = @default_options.merge(
+      headers: @default_options[:headers].merge("Accept" => "application/xml")
+    )
+
+    response = make_request_with_retry(endpoint, options: options)
+    response.body
+  rescue RequestError => e
+    # 404 is expected for content that didn't exist on that date
+    if e.message.include?("404")
+      Rails.logger.info "Content not found: #{endpoint} (may not have existed on #{date})"
+      return nil
+    end
+
+    raise
+  end
+
+  def fetch_structure(title:, date:)
+    endpoint = "/structure/#{date}/title-#{title}.json"
+
+    response = make_request_with_retry(endpoint)
+    parse_response(response)
+  rescue JSON::ParserError => e
+    raise ParseError, "Failed to parse JSON response: #{e.message}"
+  rescue StandardError => e
+    raise RequestError, "Request failed: #{e.message}"
+  end
+
   private
 
-  def make_request_with_retry(endpoint, retries: 3)
+  def make_request_with_retry(endpoint, retries: 3, options: nil)
     attempts = 0
+    request_options = options || @default_options
 
     begin
       attempts += 1
-      response = self.class.get(endpoint, @default_options)
+      response = self.class.get(endpoint, request_options)
 
       handle_response(response, attempts, retries)
     rescue HTTParty::Error, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e

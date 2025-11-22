@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_173633) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_180356) do
   create_table "content_versions", force: :cascade do |t|
     t.date "date"
     t.date "amendment_date"
@@ -30,6 +30,23 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_173633) do
     t.index ["title", "part", "identifier", "date", "issue_date"], name: "index_content_versions_uniqueness", unique: true
     t.index ["title", "part", "identifier"], name: "index_content_versions_on_title_part_identifier"
     t.index ["title"], name: "index_content_versions_on_title"
+  end
+
+  create_table "snapshots", force: :cascade do |t|
+    t.string "title", null: false
+    t.date "snapshot_date", null: false
+    t.string "part"
+    t.text "xml_content"
+    t.string "content_hash"
+    t.integer "size_bytes"
+    t.string "source_url"
+    t.datetime "fetched_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["content_hash"], name: "index_snapshots_on_content_hash"
+    t.index ["snapshot_date"], name: "index_snapshots_on_snapshot_date"
+    t.index ["title", "snapshot_date", "part"], name: "index_snapshots_uniqueness", unique: true
+    t.index ["title"], name: "index_snapshots_on_title"
   end
 
   create_table "titles", force: :cascade do |t|
