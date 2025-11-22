@@ -1,0 +1,32 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+# == Schema Information
+#
+# Table name: cfr_sections
+#
+#  id          :integer          not null, primary key
+#  identifier  :string           not null
+#  number      :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  cfr_part_id :integer          not null
+#
+# Indexes
+#
+#  index_cfr_sections_on_cfr_part_id             (cfr_part_id)
+#  index_cfr_sections_on_cfr_part_id_and_number  (cfr_part_id,number) UNIQUE
+#  index_cfr_sections_on_identifier              (identifier)
+#
+# Foreign Keys
+#
+#  cfr_part_id  (cfr_part_id => cfr_parts.id)
+#
+one:
+  cfr_part: one
+  number: MyString
+  identifier: MyString
+
+two:
+  cfr_part: two
+  number: MyString
+  identifier: MyString

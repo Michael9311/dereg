@@ -10,7 +10,134 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_180356) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_22_181952) do
+  create_table "cfr_appendix_versions", force: :cascade do |t|
+    t.integer "cfr_appendix_id", null: false
+    t.integer "snapshot_id", null: false
+    t.string "name"
+    t.text "content"
+    t.date "valid_from", null: false
+    t.date "valid_to"
+    t.boolean "removed", default: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_appendix_id", "valid_from", "valid_to"], name: "idx_on_cfr_appendix_id_valid_from_valid_to_ade4309d12"
+    t.index ["cfr_appendix_id"], name: "index_cfr_appendix_versions_on_cfr_appendix_id"
+    t.index ["removed"], name: "index_cfr_appendix_versions_on_removed"
+    t.index ["snapshot_id"], name: "index_cfr_appendix_versions_on_snapshot_id"
+    t.index ["valid_from"], name: "index_cfr_appendix_versions_on_valid_from"
+    t.index ["valid_to"], name: "index_cfr_appendix_versions_on_valid_to"
+  end
+
+  create_table "cfr_appendixes", force: :cascade do |t|
+    t.integer "cfr_part_id", null: false
+    t.string "letter", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_part_id", "letter"], name: "index_cfr_appendixes_on_cfr_part_id_and_letter", unique: true
+    t.index ["cfr_part_id"], name: "index_cfr_appendixes_on_cfr_part_id"
+  end
+
+  create_table "cfr_chapter_versions", force: :cascade do |t|
+    t.integer "cfr_chapter_id", null: false
+    t.integer "snapshot_id", null: false
+    t.string "name"
+    t.date "valid_from", null: false
+    t.date "valid_to"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_chapter_id", "valid_from", "valid_to"], name: "idx_on_cfr_chapter_id_valid_from_valid_to_a244d2d327"
+    t.index ["cfr_chapter_id"], name: "index_cfr_chapter_versions_on_cfr_chapter_id"
+    t.index ["snapshot_id"], name: "index_cfr_chapter_versions_on_snapshot_id"
+    t.index ["valid_from"], name: "index_cfr_chapter_versions_on_valid_from"
+    t.index ["valid_to"], name: "index_cfr_chapter_versions_on_valid_to"
+  end
+
+  create_table "cfr_chapters", force: :cascade do |t|
+    t.integer "cfr_title_id", null: false
+    t.string "number", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_title_id", "number"], name: "index_cfr_chapters_on_cfr_title_id_and_number", unique: true
+    t.index ["cfr_title_id"], name: "index_cfr_chapters_on_cfr_title_id"
+  end
+
+  create_table "cfr_part_versions", force: :cascade do |t|
+    t.integer "cfr_part_id", null: false
+    t.integer "snapshot_id", null: false
+    t.string "name"
+    t.date "valid_from", null: false
+    t.date "valid_to"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_part_id", "valid_from", "valid_to"], name: "idx_on_cfr_part_id_valid_from_valid_to_27fd4c1ee5"
+    t.index ["cfr_part_id"], name: "index_cfr_part_versions_on_cfr_part_id"
+    t.index ["snapshot_id"], name: "index_cfr_part_versions_on_snapshot_id"
+    t.index ["valid_from"], name: "index_cfr_part_versions_on_valid_from"
+    t.index ["valid_to"], name: "index_cfr_part_versions_on_valid_to"
+  end
+
+  create_table "cfr_parts", force: :cascade do |t|
+    t.integer "cfr_chapter_id", null: false
+    t.string "number", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_chapter_id", "number"], name: "index_cfr_parts_on_cfr_chapter_id_and_number", unique: true
+    t.index ["cfr_chapter_id"], name: "index_cfr_parts_on_cfr_chapter_id"
+  end
+
+  create_table "cfr_section_versions", force: :cascade do |t|
+    t.integer "cfr_section_id", null: false
+    t.integer "snapshot_id", null: false
+    t.string "subject"
+    t.text "content"
+    t.date "valid_from", null: false
+    t.date "valid_to"
+    t.boolean "removed", default: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_section_id", "valid_from", "valid_to"], name: "idx_on_cfr_section_id_valid_from_valid_to_5427a1f55b"
+    t.index ["cfr_section_id"], name: "index_cfr_section_versions_on_cfr_section_id"
+    t.index ["removed"], name: "index_cfr_section_versions_on_removed"
+    t.index ["snapshot_id"], name: "index_cfr_section_versions_on_snapshot_id"
+    t.index ["valid_from"], name: "index_cfr_section_versions_on_valid_from"
+    t.index ["valid_to"], name: "index_cfr_section_versions_on_valid_to"
+  end
+
+  create_table "cfr_sections", force: :cascade do |t|
+    t.integer "cfr_part_id", null: false
+    t.string "number", null: false
+    t.string "identifier", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_part_id", "number"], name: "index_cfr_sections_on_cfr_part_id_and_number", unique: true
+    t.index ["cfr_part_id"], name: "index_cfr_sections_on_cfr_part_id"
+    t.index ["identifier"], name: "index_cfr_sections_on_identifier"
+  end
+
+  create_table "cfr_title_versions", force: :cascade do |t|
+    t.integer "cfr_title_id", null: false
+    t.integer "snapshot_id", null: false
+    t.string "name"
+    t.date "valid_from", null: false
+    t.date "valid_to"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_title_id", "valid_from", "valid_to"], name: "idx_on_cfr_title_id_valid_from_valid_to_74c9725ee0"
+    t.index ["cfr_title_id"], name: "index_cfr_title_versions_on_cfr_title_id"
+    t.index ["snapshot_id"], name: "index_cfr_title_versions_on_snapshot_id"
+    t.index ["valid_from"], name: "index_cfr_title_versions_on_valid_from"
+    t.index ["valid_to"], name: "index_cfr_title_versions_on_valid_to"
+  end
+
+  create_table "cfr_titles", force: :cascade do |t|
+    t.string "number", null: false
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_cfr_titles_on_number", unique: true
+  end
+
   create_table "content_versions", force: :cascade do |t|
     t.date "date"
     t.date "amendment_date"
@@ -60,4 +187,19 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_180356) do
     t.datetime "updated_at", null: false
     t.index ["number"], name: "index_titles_on_number", unique: true
   end
+
+  add_foreign_key "cfr_appendix_versions", "cfr_appendixes"
+  add_foreign_key "cfr_appendix_versions", "snapshots"
+  add_foreign_key "cfr_appendixes", "cfr_parts"
+  add_foreign_key "cfr_chapter_versions", "cfr_chapters"
+  add_foreign_key "cfr_chapter_versions", "snapshots"
+  add_foreign_key "cfr_chapters", "cfr_titles"
+  add_foreign_key "cfr_part_versions", "cfr_parts"
+  add_foreign_key "cfr_part_versions", "snapshots"
+  add_foreign_key "cfr_parts", "cfr_chapters"
+  add_foreign_key "cfr_section_versions", "cfr_sections"
+  add_foreign_key "cfr_section_versions", "snapshots"
+  add_foreign_key "cfr_sections", "cfr_parts"
+  add_foreign_key "cfr_title_versions", "cfr_titles"
+  add_foreign_key "cfr_title_versions", "snapshots"
 end
