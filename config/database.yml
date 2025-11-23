@@ -7,7 +7,14 @@
 default: &default
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-  timeout: 5000
+  timeout: 30000  # Increased from 5 seconds to 30 seconds
+  # WAL mode for better concurrency - allows multiple readers + 1 writer
+  pragmas:
+    journal_mode: WAL          # Write-Ahead Log mode (much better for concurrent writes)
+    synchronous: NORMAL        # Faster writes while still safe
+    busy_timeout: 30000        # Wait up to 30 seconds for locks
+    cache_size: -64000         # 64MB cache (negative = KB)
+    mmap_size: 134217728       # 128MB memory-mapped I/O
 
 development:
   primary: 
