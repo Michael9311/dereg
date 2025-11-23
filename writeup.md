@@ -1,3 +1,7 @@
+Michael Pell
+November 23, 2025
+
+
 # Feedback on assignment
 
 I found this challenge to require full-stack knowledge as well as significant data wrangling. I enjoyed learning the eCFR api data model. Given that I've spent a career as a full-stack developer, but also frequently been pulled into data processing projects, I think it tested my problem-solving well.
@@ -14,9 +18,9 @@ For my bonus feature, I introduced the concept of "Topic" which is an arbitraril
 
 # Duration
 
-10 hours
+12 hours
 
-In terms of application and analytics, I probably came in around the 6 hour mark. Now, I had a few misadventures working to pull and process the eCFR data. I was doing a lot in parallel but probably spent an additional three hours learning the quirks and adapting to the eCFR API. Add another hour for deploying. 
+In terms of application and analytics, I probably came in around the 8 hour mark. Now, I had a few misadventures working to pull and process the eCFR data. I was doing a lot in parallel but probably spent an additional three hours learning the quirks and adapting to the eCFR API. Add another hour for deploying. 
 
 
 # Link to front-end
