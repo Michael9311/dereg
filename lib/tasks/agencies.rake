@@ -249,17 +249,19 @@ namespace :agencies do
 
       agency_updated = 0
       agency.agency_snapshots.order(:snapshot_date).each do |snapshot|
+        # Skip if already has a content hash
+        if snapshot.content_hash.present?
+          total_skipped += 1
+          total_snapshots += 1
+          next
+        end
+
         # Compute content hash for this snapshot
         content_hash = agency.content_hash_at(snapshot.snapshot_date)
 
-        if snapshot.content_hash != content_hash
-          snapshot.update_column(:content_hash, content_hash)
-          agency_updated += 1
-          total_updated += 1
-        else
-          total_skipped += 1
-        end
-
+        snapshot.update_column(:content_hash, content_hash)
+        agency_updated += 1
+        total_updated += 1
         total_snapshots += 1
       end
 
