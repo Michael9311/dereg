@@ -1,6 +1,6 @@
 namespace :scraper do
   desc "Fetch eCFR version data for a given title (default: 1)"
-  task :fetch_versions, [ :title ] => :environment do |t, args|
+  task :fetch_versions, [:title] => :environment do |t, args|
     title = args[:title] || "1"
 
     puts "=" * 60
@@ -39,7 +39,6 @@ namespace :scraper do
       puts "  Removed sections:           #{removed_count}"
       puts
       puts "=" * 60
-
     rescue EcfrClient::Error => e
       puts
       puts "✗ Error: #{e.message}"
@@ -48,7 +47,7 @@ namespace :scraper do
       puts "Please check the logs for more details."
       puts
       exit 1
-    rescue StandardError => e
+    rescue => e
       puts
       puts "✗ Unexpected error: #{e.message}"
       puts e.backtrace.first(5).join("\n")
@@ -89,7 +88,7 @@ namespace :scraper do
       # Report storage statistics
       count = Snapshot.where(title: title).count
       total_size = Snapshot.where(title: title).sum(:size_bytes)
-      avg_size = count > 0 ? total_size / count : 0
+      avg_size = (count > 0) ? total_size / count : 0
 
       puts "Storage Statistics:"
       puts "  Snapshots stored:   #{count}"
@@ -97,7 +96,6 @@ namespace :scraper do
       puts "  Average size:       #{format_bytes(avg_size)}"
       puts
       puts "=" * 60
-
     rescue => e
       puts
       puts "✗ Error: #{e.message}"
@@ -122,11 +120,11 @@ namespace :scraper do
       exit 1
     end
 
-    puts "Found #{titles.count} titles with version data: #{titles.join(', ')}"
+    puts "Found #{titles.count} titles with version data: #{titles.join(", ")}"
     puts
 
     overall_start = Time.current
-    overall_stats = { successful: 0, skipped: 0, failed: 0 }
+    overall_stats = {successful: 0, skipped: 0, failed: 0}
 
     titles.each do |title|
       puts "\n" + "=" * 60
@@ -204,16 +202,14 @@ namespace :scraper do
       failed = 0
 
       snapshots.each_with_index do |snapshot, index|
-        begin
-          parser = SnapshotParser.new(snapshot)
-          parser.parse
+        parser = SnapshotParser.new(snapshot)
+        parser.parse
 
-          successful += 1
-          puts "✓ [#{index + 1}/#{snapshots.count}] Parsed #{snapshot.snapshot_date}"
-        rescue => e
-          failed += 1
-          puts "✗ [#{index + 1}/#{snapshots.count}] Failed #{snapshot.snapshot_date}: #{e.message}"
-        end
+        successful += 1
+        puts "✓ [#{index + 1}/#{snapshots.count}] Parsed #{snapshot.snapshot_date}"
+      rescue => e
+        failed += 1
+        puts "✗ [#{index + 1}/#{snapshots.count}] Failed #{snapshot.snapshot_date}: #{e.message}"
       end
 
       elapsed_time = (Time.current - start_time).round(2)
@@ -239,7 +235,6 @@ namespace :scraper do
       puts "  Appendixes:         #{CfrAppendix.count}"
       puts
       puts "=" * 60
-
     rescue => e
       puts
       puts "✗ Error: #{e.message}"
@@ -258,7 +253,7 @@ namespace :scraper do
       exit 1
     end
 
-    puts "Found snapshots for titles: #{titles.join(', ')}"
+    puts "Found snapshots for titles: #{titles.join(", ")}"
     puts
 
     titles.each do |title|
@@ -296,18 +291,18 @@ namespace :scraper do
       puts "Processing Title #{title} (#{snapshots.count} snapshots)..."
 
       snapshots.each_with_index do |snapshot, index|
-        previous_snapshot = index > 0 ? snapshots[index - 1] : nil
+        previous_snapshot = (index > 0) ? snapshots[index - 1] : nil
 
         word_delta_from_previous = previous_snapshot ?
           (snapshot.word_count - previous_snapshot.word_count) : 0
 
-        word_delta_from_first = snapshot == first_snapshot ?
+        word_delta_from_first = (snapshot == first_snapshot) ?
           0 : (snapshot.word_count - first_snapshot.word_count)
 
         char_delta_from_previous = previous_snapshot ?
           (snapshot.character_count - previous_snapshot.character_count) : 0
 
-        char_delta_from_first = snapshot == first_snapshot ?
+        char_delta_from_first = (snapshot == first_snapshot) ?
           0 : (snapshot.character_count - first_snapshot.character_count)
 
         snapshot.update!(
@@ -318,7 +313,7 @@ namespace :scraper do
         )
 
         total_updated += 1
-        puts "  ✓ #{snapshot.snapshot_date}: Δ from previous: #{word_delta_from_previous >= 0 ? '+' : ''}#{word_delta_from_previous}, Δ from first: #{word_delta_from_first >= 0 ? '+' : ''}#{word_delta_from_first}"
+        puts "  ✓ #{snapshot.snapshot_date}: Δ from previous: #{(word_delta_from_previous >= 0) ? "+" : ""}#{word_delta_from_previous}, Δ from first: #{(word_delta_from_first >= 0) ? "+" : ""}#{word_delta_from_first}"
       end
       puts
     end
@@ -453,13 +448,13 @@ namespace :scraper do
     remaining_titles = titles - already_done
 
     if remaining_titles.empty?
-      puts "All titles already have data. Titles processed: #{already_done.sort.join(', ')}"
+      puts "All titles already have data. Titles processed: #{already_done.sort.join(", ")}"
       puts
       exit 0
     end
 
-    puts "Already processed: #{already_done.sort.join(', ')}" if already_done.any?
-    puts "Will process: #{remaining_titles.join(', ')}"
+    puts "Already processed: #{already_done.sort.join(", ")}" if already_done.any?
+    puts "Will process: #{remaining_titles.join(", ")}"
     puts
     puts "Enqueuing #{remaining_titles.count} jobs..."
     puts
@@ -494,7 +489,7 @@ namespace :scraper do
   desc "Download sampled snapshots for a specific title (optional strategy: yearly or quarterly)"
   task :download_sampled_snapshots, [:title, :strategy] => :environment do |t, args|
     title = args[:title] || raise("Title required. Usage: bin/rails \"scraper:download_sampled_snapshots[1,yearly]\"")
-    strategy = (args[:strategy] || 'yearly').to_sym
+    strategy = (args[:strategy] || "yearly").to_sym
 
     unless [:yearly, :quarterly].include?(strategy)
       puts "Invalid strategy: #{strategy}. Must be 'yearly' or 'quarterly'"
@@ -510,14 +505,14 @@ namespace :scraper do
     DownloadSampledSnapshotsJob.perform_later(title, strategy: strategy)
     puts "✓ Job enqueued for Title #{title} with #{strategy} sampling"
     puts
-    puts "This will download #{strategy} snapshots (earliest + latest + one per #{strategy == :yearly ? 'year' : 'quarter'})."
+    puts "This will download #{strategy} snapshots (earliest + latest + one per #{(strategy == :yearly) ? "year" : "quarter"})."
     puts "Monitor progress: tail -f log/development.log"
     puts
   end
 
   desc "Download sampled snapshots for all titles, prioritized by size (optional strategy: yearly or quarterly, default: yearly)"
   task :download_all_sampled_snapshots, [:strategy] => :environment do |t, args|
-    strategy = (args[:strategy] || 'yearly').to_sym
+    strategy = (args[:strategy] || "yearly").to_sym
 
     unless [:yearly, :quarterly].include?(strategy)
       puts "Invalid strategy: #{strategy}. Must be 'yearly' or 'quarterly'"
@@ -525,7 +520,7 @@ namespace :scraper do
     end
 
     # Manual skip list for problematic titles
-    SKIP_TITLES = ["7"].freeze
+    SKIP_TITLES = ["7", "29", "40"].freeze
 
     puts "=" * 60
     puts "eCFR Sampled Snapshot Downloader - All Titles (#{strategy.to_s.upcase})"
@@ -537,7 +532,7 @@ namespace :scraper do
       .group(:title)
       .select("title, COUNT(DISTINCT part) as part_count")
       .order("part_count ASC")
-      .map { |t| { title: t.title, part_count: t.part_count } }
+      .map { |t| {title: t.title, part_count: t.part_count} }
 
     if titles_with_parts.empty?
       puts "No titles found. Please run fetch_versions first."
@@ -553,9 +548,9 @@ namespace :scraper do
     end
 
     puts "Found #{titles_with_parts.length} titles total"
-    puts "Skipped (manual skip list): #{SKIP_TITLES.join(', ')}" if SKIP_TITLES.any?
+    puts "Skipped (manual skip list): #{SKIP_TITLES.join(", ")}" if SKIP_TITLES.any?
     puts "Will download: #{titles_to_download.length} titles"
-    puts "Strategy: #{strategy} (earliest + latest + one per #{strategy == :yearly ? 'year' : 'quarter'})"
+    puts "Strategy: #{strategy} (earliest + latest + one per #{(strategy == :yearly) ? "year" : "quarter"})"
     puts
 
     puts "Enqueuing titles by size (smallest first):"
