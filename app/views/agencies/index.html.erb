@@ -13,9 +13,6 @@
           <th scope="col" class="px-6 py-3 text-right w-32">
             <%= sort_link('chapters', 'CFR Chapters', @sort_column, @sort_direction) %>
           </th>
-          <th scope="col" class="px-6 py-3 text-right w-32">
-            <%= sort_link('sub_agencies', 'Sub-Agencies', @sort_column, @sort_direction) %>
-          </th>
           <th scope="col" class="px-6 py-3 text-right w-40">
             <%= sort_link('word_count', 'Word Count', @sort_column, @sort_direction) %>
           </th>
@@ -44,13 +41,6 @@
             <td class="px-6 py-4 text-sm text-gray-900 text-right">
               <% if agency.cfr_chapters.size > 0 %>
                 <%= agency.cfr_chapters.size %>
-              <% else %>
-                <span class="text-gray-400">—</span>
-              <% end %>
-            </td>
-            <td class="px-6 py-4 text-sm text-gray-900 text-right">
-              <% if agency.child_agencies.size > 0 %>
-                <%= agency.child_agencies.size %>
               <% else %>
                 <span class="text-gray-400">—</span>
               <% end %>
