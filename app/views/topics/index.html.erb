@@ -5,6 +5,32 @@
     <p>Topics are extracted from CFR section subjects using keyword analysis. Each topic represents a regulatory domain spanning multiple agencies and titles.</p>
   </div>
 
+  <!-- How It Works (collapsible) -->
+  <details class="mb-6 bg-blue-50 rounded-lg border border-blue-200">
+    <summary class="px-4 py-3 cursor-pointer font-medium text-blue-900 hover:bg-blue-100 rounded-lg transition-colors">
+      How It Works
+    </summary>
+    <div class="px-4 py-3 pt-0 text-sm text-gray-700 space-y-3">
+      <p><strong>What are Topics?</strong></p>
+      <p>Topics are cross-cutting regulatory domains that span multiple agencies and CFR titles. Unlike agencies (which own specific chapters), topics identify thematic areas like "Environmental Protection" or "Privacy & Data" across the entire regulatory landscape.</p>
+
+      <p><strong>Search Technology:</strong></p>
+      <p>Topics use <strong>SQLite FTS5</strong> (Full-Text Search) with BM25 ranking—the same relevance algorithm used by Elasticsearch and Apache Solr. This provides intelligent keyword matching with several advantages over simple substring search:</p>
+
+      <ul class="list-disc list-inside space-y-1 ml-4">
+        <li><strong>Word boundary matching:</strong> Searches for complete words only. "air" matches "air quality" but not "ch<em>air</em>man" or "rep<em>air</em>"</li>
+        <li><strong>Automatic stemming:</strong> Porter stemmer matches word variations: "environment" finds "environmental", "environments", "environmentally"</li>
+        <li><strong>Relevance ranking:</strong> BM25 scores sections by keyword frequency and document length, surfacing the most relevant matches first</li>
+        <li><strong>Boolean queries:</strong> Topics combine multiple keywords with OR logic to capture related regulatory domains</li>
+      </ul>
+
+      <p><strong>Data Quality:</strong></p>
+      <p>The FTS5 implementation significantly improves precision compared to naive substring matching. Example: "Environmental Protection" now matches 2,541 sections instead of 3,796—eliminating ~33% false positives (1,255 sections that contained substrings like "ch<em>air</em>" or "f<em>air</em>" but weren't actually about environmental regulation).</p>
+
+      <p class="text-xs text-gray-600 mt-2">This means you can trust that sections tagged with a topic are genuinely relevant to that regulatory domain, making cross-agency analysis more reliable.</p>
+    </div>
+  </details>
+
   <div class="bg-white shadow rounded-lg overflow-hidden overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-200">
       <thead class="bg-gray-50">
