@@ -3,6 +3,7 @@
 # Table name: snapshots
 #
 #  id                                  :integer          not null, primary key
+#  archived                            :boolean          default(FALSE), not null
 #  character_count                     :integer          default(0), not null
 #  character_count_delta_from_first    :integer          default(0)
 #  character_count_delta_from_previous :integer          default(0)
@@ -22,6 +23,7 @@
 #
 # Indexes
 #
+#  index_snapshots_on_archived                        (archived)
 #  index_snapshots_on_content_hash                    (content_hash)
 #  index_snapshots_on_snapshot_date                   (snapshot_date)
 #  index_snapshots_on_title                           (title)
@@ -31,6 +33,9 @@
 #  index_snapshots_uniqueness                         (title,snapshot_date,part) UNIQUE
 #
 class Snapshot < ApplicationRecord
+  # Default scope to exclude archived snapshots from all queries
+  default_scope { where(archived: false) }
+
   validates :title, presence: true
   validates :snapshot_date, presence: true
   validates :xml_content, presence: true
@@ -40,6 +45,7 @@ class Snapshot < ApplicationRecord
   scope :by_date, ->(date) { where(snapshot_date: date) }
   scope :full_snapshots, -> { where(part: nil) }
   scope :partial_snapshots, -> { where.not(part: nil) }
+  scope :archived, -> { unscoped.where(archived: true) }
 
   # Check if a snapshot exists for the given title/date/part combination
   def self.exists_for?(title:, date:, part: nil)

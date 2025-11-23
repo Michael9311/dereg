@@ -5,6 +5,7 @@
 # Table name: snapshots
 #
 #  id                                  :integer          not null, primary key
+#  archived                            :boolean          default(FALSE), not null
 #  character_count                     :integer          default(0), not null
 #  character_count_delta_from_first    :integer          default(0)
 #  character_count_delta_from_previous :integer          default(0)
@@ -24,6 +25,7 @@
 #
 # Indexes
 #
+#  index_snapshots_on_archived                        (archived)
 #  index_snapshots_on_content_hash                    (content_hash)
 #  index_snapshots_on_snapshot_date                   (snapshot_date)
 #  index_snapshots_on_title                           (title)

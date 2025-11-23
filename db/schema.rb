@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_104814) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_111516) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -242,6 +242,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_104814) do
     t.integer "word_count_delta_from_first", default: 0
     t.integer "character_count_delta_from_previous", default: 0
     t.integer "character_count_delta_from_first", default: 0
+    t.boolean "archived", default: false, null: false
+    t.index ["archived"], name: "index_snapshots_on_archived"
     t.index ["content_hash"], name: "index_snapshots_on_content_hash"
     t.index ["snapshot_date"], name: "index_snapshots_on_snapshot_date"
     t.index ["title", "snapshot_date", "part"], name: "index_snapshots_uniqueness", unique: true
