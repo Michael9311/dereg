@@ -90,24 +90,14 @@ class SnapshotDownloader
         Rails.logger.info "✓ Downloaded Title #{title}, #{date} (#{format_bytes(xml.bytesize)})"
         {status: :success}
       else
-        # TODO: Write to failures table
-      end
-    rescue EcfrClient::RequestError => e
-      # If timeout, try downloading by parts
-      if e.message.include?("timeout") || e.message.include?("504")
-        Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{error_msg}"
-        # TODO: Write to failures table
-
-      else
-        error_msg = e.message
-        {status: :failed, error: error_msg}
-        # TODO: Write to failures table
-
+        Rails.logger.warn "Title #{title}, #{date} returned 404 (may not have existed on that date)"
+        {status: :skipped}
       end
     rescue => e
-      error_msg = e.message
-      Rails.logger.error "✗ Unexpected error downloading Title #{title}, #{date}: #{error_msg}"
-      {status: :failed, error: error_msg}
+      # Log error to database instead of retrying
+      TitleDownloadError.log_error(title: title, date: date, error: e)
+      Rails.logger.error "✗ Failed to download Title #{title}, #{date}: #{e.message}"
+      {status: :failed, error: e.message}
     end
   end
 

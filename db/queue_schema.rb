@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_235128) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_000339) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -370,6 +370,19 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_235128) do
     t.index ["expires_at"], name: "index_solid_queue_semaphores_on_expires_at"
     t.index ["key", "value"], name: "index_solid_queue_semaphores_on_key_and_value"
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
+  end
+
+  create_table "title_download_errors", force: :cascade do |t|
+    t.string "title"
+    t.date "snapshot_date"
+    t.string "error_type"
+    t.text "error_message"
+    t.datetime "attempted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attempted_at"], name: "index_title_download_errors_on_attempted_at"
+    t.index ["error_type"], name: "index_title_download_errors_on_error_type"
+    t.index ["title", "snapshot_date"], name: "index_title_download_errors_on_title_and_snapshot_date"
   end
 
   create_table "titles", force: :cascade do |t|

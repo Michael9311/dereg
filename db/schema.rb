@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_22_235128) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_000339) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -249,6 +249,19 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_22_235128) do
     t.index ["word_count"], name: "index_snapshots_on_word_count"
     t.index ["word_count_delta_from_first"], name: "index_snapshots_on_word_count_delta_from_first"
     t.index ["word_count_delta_from_previous"], name: "index_snapshots_on_word_count_delta_from_previous"
+  end
+
+  create_table "title_download_errors", force: :cascade do |t|
+    t.string "title"
+    t.date "snapshot_date"
+    t.string "error_type"
+    t.text "error_message"
+    t.datetime "attempted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attempted_at"], name: "index_title_download_errors_on_attempted_at"
+    t.index ["error_type"], name: "index_title_download_errors_on_error_type"
+    t.index ["title", "snapshot_date"], name: "index_title_download_errors_on_title_and_snapshot_date"
   end
 
   create_table "titles", force: :cascade do |t|

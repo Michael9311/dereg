@@ -14,8 +14,8 @@ class EcfrClient
         "User-Agent" => "USDS-Challenge-Scraper/1.0",
         "Accept" => "application/json"
       },
-      timeout: 30,
-      open_timeout: 10
+      timeout: 120,        # 2 minutes for large XML downloads
+      open_timeout: 30     # 30 seconds to establish connection
     }
   end
 
@@ -70,38 +70,22 @@ class EcfrClient
   private
 
   def make_request_with_retry(endpoint, retries: 3, options: nil)
-    attempts = 0
     request_options = options || @default_options
 
     begin
-      attempts += 1
       response = self.class.get(endpoint, request_options)
-
-      handle_response(response, attempts, retries)
-    rescue HTTParty::Error, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
-      if attempts < retries
-        Rails.logger.warn "Network error: #{e.message}. Retrying (#{attempts}/#{retries})..."
-        sleep(2 ** attempts)
-        retry
-      else
-        raise RequestError, "Network error after #{retries} retries: #{e.message}"
-      end
+      handle_response(response)
+    rescue HTTParty::Error, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Net::ReadTimeout, Net::OpenTimeout => e
+      raise RequestError, "Network error: #{e.message}"
     end
   end
 
-  def handle_response(response, attempts, retries)
+  def handle_response(response)
     case response.code
     when 200..299
       response
     when 429, 503
-      if attempts < retries
-        sleep_time = 2 ** attempts
-        Rails.logger.warn "Rate limited or service unavailable (#{response.code}). Retrying in #{sleep_time}s..."
-        sleep(sleep_time)
-        raise Errno::EAGAIN
-      else
-        raise RequestError, "Request failed after #{retries} retries: #{response.code} #{response.message}"
-      end
+      raise RequestError, "Rate limited or service unavailable: #{response.code} #{response.message}"
     else
       raise RequestError, "HTTP #{response.code}: #{response.message}"
     end
