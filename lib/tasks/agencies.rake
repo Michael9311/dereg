@@ -220,4 +220,57 @@ namespace :agencies do
     puts "Insufficient data: #{insufficient_data}"
     puts "Total agencies: #{Agency.count}"
   end
+
+  desc "Compute content checksums for agency snapshots. Usage: bin/rails agencies:compute_checksums[agency_id]"
+  task :compute_checksums, [:agency_id] => :environment do |t, args|
+    require 'digest'
+
+    puts "=" * 60
+    puts "COMPUTING AGENCY CONTENT CHECKSUMS"
+    puts "=" * 60
+
+    # Get agencies based on optional filter
+    if args[:agency_id].present?
+      agency = Agency.find(args[:agency_id])
+      agencies = Agency.where(id: agency.id)
+      puts "Processing single agency: #{agency.name}"
+    else
+      agencies = Agency.joins(:agency_snapshots).distinct
+      puts "Processing #{agencies.count} agencies with snapshots..."
+    end
+    puts ""
+
+    total_updated = 0
+    total_skipped = 0
+    total_snapshots = 0
+
+    agencies.find_each do |agency|
+      puts "Agency: #{agency.name}"
+
+      agency_updated = 0
+      agency.agency_snapshots.order(:snapshot_date).each do |snapshot|
+        # Compute content hash for this snapshot
+        content_hash = agency.content_hash_at(snapshot.snapshot_date)
+
+        if snapshot.content_hash != content_hash
+          snapshot.update_column(:content_hash, content_hash)
+          agency_updated += 1
+          total_updated += 1
+        else
+          total_skipped += 1
+        end
+
+        total_snapshots += 1
+      end
+
+      puts "  ✓ Updated #{agency_updated} snapshots"
+    end
+
+    puts "\n" + "=" * 60
+    puts "CHECKSUM COMPUTATION COMPLETE"
+    puts "=" * 60
+    puts "Total snapshots processed: #{total_snapshots}"
+    puts "Updated: #{total_updated}"
+    puts "Skipped (unchanged): #{total_skipped}"
+  end
 end

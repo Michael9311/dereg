@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_133753) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_143326) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -59,8 +59,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_133753) do
     t.integer "character_count_delta_from_first", default: 0
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "content_hash"
     t.index ["agency_id", "snapshot_date"], name: "index_agency_snapshots_on_agency_id_and_snapshot_date", unique: true
     t.index ["agency_id"], name: "index_agency_snapshots_on_agency_id"
+    t.index ["content_hash"], name: "index_agency_snapshots_on_content_hash"
     t.index ["snapshot_date"], name: "index_agency_snapshots_on_snapshot_date"
     t.index ["word_count"], name: "index_agency_snapshots_on_word_count"
   end

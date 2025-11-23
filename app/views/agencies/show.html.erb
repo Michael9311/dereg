@@ -14,6 +14,18 @@
         Part of <%= link_to @agency.parent_agency.display_name || @agency.parent_agency.name, agency_path(@agency.parent_agency), class: "text-blue-600 hover:text-blue-800" %>
       </p>
     <% end %>
+
+    <% if @agency_snapshots.any? && @agency_snapshots.last.content_hash.present? %>
+      <div class="mt-4 pt-4 border-t border-gray-200">
+        <div class="text-sm">
+          <span class="font-semibold text-gray-700">Content Hash:</span>
+          <span class="ml-2 font-mono text-xs text-gray-600 select-all" title="Click to select full hash">
+            <%= @agency_snapshots.last.content_hash %>
+          </span>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">MD5 checksum of all regulatory content as of <%= @agency_snapshots.last.snapshot_date.strftime("%b %d, %Y") %></p>
+      </div>
+    <% end %>
   </div>
 
   <% if @agency_snapshots.any? %>
@@ -44,16 +56,18 @@
           <div>
             <span class="font-semibold">Earliest:</span>
             <%= number_with_delimiter(@agency_snapshots.first.word_count) %> words
+            <span class="text-xs text-gray-500">(<%= @agency_snapshots.first.snapshot_date.strftime("%b %d, %Y") %>)</span>
           </div>
           <div>
             <span class="font-semibold">Latest:</span>
             <%= number_with_delimiter(@agency_snapshots.last.word_count) %> words
+            <span class="text-xs text-gray-500">(<%= @agency_snapshots.last.snapshot_date.strftime("%b %d, %Y") %>)</span>
           </div>
           <div>
             <% change = @agency_snapshots.last.word_count - @agency_snapshots.first.word_count %>
             <% percent_change = @agency_snapshots.first.word_count > 0 ? (change.to_f / @agency_snapshots.first.word_count * 100).round(1) : 0 %>
             <span class="font-semibold">Change:</span>
-            <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %>">
+            <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %> font-medium">
               <%= change >= 0 ? '+' : '' %><%= number_with_delimiter(change) %>
               (<%= percent_change %>%)
             </span>

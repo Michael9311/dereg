@@ -1,0 +1,242 @@
+<div class="max-w-5xl mx-auto px-4 py-8">
+  <h1 class="text-4xl font-bold mb-4">API Documentation</h1>
+  <p class="text-lg text-gray-700 mb-8">JSON API for accessing federal regulatory data programmatically.</p>
+
+  <!-- Overview -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4">Overview</h2>
+    <div class="space-y-3 text-gray-700">
+      <p><strong>Base URL:</strong> <code class="bg-gray-100 px-2 py-1 rounded"><%= request.base_url %>/api/v1</code></p>
+      <p><strong>Format:</strong> JSON only</p>
+      <p><strong>Authentication:</strong> None required (public API)</p>
+      <p><strong>Rate Limiting:</strong> None currently</p>
+    </div>
+  </div>
+
+  <!-- Agencies Endpoints -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4">Agencies</h2>
+
+    <!-- List Agencies -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">List All Agencies</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/agencies</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns a list of all federal agencies with basic information and latest statistics.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "agencies": [
+    {
+      "id": 1,
+      "name": "Environmental Protection Agency",
+      "slug": "epa",
+      "display_name": "EPA",
+      "short_name": "EPA",
+      "latest_word_count": 1234567,
+      "word_count_growth_1_year": 2.5,
+      "word_count_growth_5_year": 15.3
+    }
+  ],
+  "total": 150
+}</code></pre>
+    </div>
+
+    <!-- Get Single Agency -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">Get Single Agency</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/agencies/:id</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns detailed information for a specific agency, including content hash.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "agency": {
+    "id": 1,
+    "name": "Environmental Protection Agency",
+    "slug": "epa",
+    "display_name": "EPA",
+    "short_name": "EPA",
+    "latest_word_count": 1234567,
+    "word_count_growth_1_year": 2.5,
+    "word_count_growth_5_year": 15.3,
+    "content_hash": "abc123def456...",
+    "parent_agency_id": null
+  }
+}</code></pre>
+    </div>
+
+    <!-- Get Agency Stats -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">Get Agency Statistics</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/agencies/:id/stats</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns comprehensive statistics for a specific agency.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "agency": {
+    "id": 1,
+    "name": "Environmental Protection Agency",
+    "slug": "epa",
+    "display_name": "EPA",
+    "short_name": "EPA",
+    "latest_word_count": 1234567,
+    "word_count_growth_1_year": 2.5,
+    "word_count_growth_5_year": 15.3
+  },
+  "stats": {
+    "latest_word_count": 1234567,
+    "word_count_growth_1_year": 2.5,
+    "word_count_growth_5_year": 15.3,
+    "content_hash": "abc123def456...",
+    "chapters_count": 5,
+    "snapshots_count": 20,
+    "earliest_snapshot": "2020-01-15",
+    "latest_snapshot": "2025-01-15"
+  }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- Topics Endpoints -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4">Topics</h2>
+
+    <!-- List Topics -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">List All Topics</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/topics</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns a list of all regulatory topics with section counts and word counts.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "topics": [
+    {
+      "id": 1,
+      "name": "Environmental Protection",
+      "slug": "environmental-protection",
+      "sections_count": 2541,
+      "latest_word_count": 5432100
+    }
+  ],
+  "total": 20
+}</code></pre>
+    </div>
+
+    <!-- Get Single Topic -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">Get Single Topic</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/topics/:id</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns detailed information for a specific topic, including description and keywords.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "topic": {
+    "id": 1,
+    "name": "Environmental Protection",
+    "slug": "environmental-protection",
+    "sections_count": 2541,
+    "latest_word_count": 5432100,
+    "description": "Environmental and pollution regulations...",
+    "keywords": ["environment", "environmental", "pollution", "emission"]
+  }
+}</code></pre>
+    </div>
+
+    <!-- Get Topic Stats -->
+    <div class="mb-6">
+      <h3 class="text-xl font-semibold mb-2 text-blue-600">Get Topic Statistics</h3>
+      <div class="bg-gray-50 p-4 rounded mb-3">
+        <code class="text-sm">GET /api/v1/topics/:id/stats</code>
+      </div>
+      <p class="text-gray-700 mb-3">Returns comprehensive statistics for a specific topic.</p>
+
+      <p class="font-semibold text-sm text-gray-700 mb-2">Example Response:</p>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "topic": {
+    "id": 1,
+    "name": "Environmental Protection",
+    "slug": "environmental-protection",
+    "sections_count": 2541,
+    "latest_word_count": 5432100
+  },
+  "stats": {
+    "sections_count": 2541,
+    "latest_word_count": 5432100,
+    "snapshots_count": 15,
+    "earliest_snapshot": "2020-01-15",
+    "latest_snapshot": "2025-01-15",
+    "growth_percent": 12.5
+  }
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- Code Examples -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4">Code Examples</h2>
+
+    <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-2">cURL</h3>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>curl <%= request.base_url %>/api/v1/agencies</code></pre>
+    </div>
+
+    <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-2">JavaScript (fetch)</h3>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>fetch('<%= request.base_url %>/api/v1/agencies')
+  .then(response => response.json())
+  .then(data => console.log(data));</code></pre>
+    </div>
+
+    <div class="mb-6">
+      <h3 class="text-lg font-semibold mb-2">Python</h3>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>import requests
+
+response = requests.get('<%= request.base_url %>/api/v1/agencies')
+data = response.json()
+print(data)</code></pre>
+    </div>
+  </div>
+
+  <!-- Error Handling -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4">Error Handling</h2>
+    <p class="text-gray-700 mb-4">All errors return JSON with an error message and appropriate HTTP status code.</p>
+
+    <div class="mb-4">
+      <h3 class="text-lg font-semibold mb-2">404 Not Found</h3>
+      <pre class="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm"><code>{
+  "error": "Agency not found"
+}</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold mb-2">Common Status Codes</h3>
+      <ul class="list-disc list-inside space-y-1 text-gray-700">
+        <li><code class="bg-gray-100 px-2 py-1 rounded">200</code> - Success</li>
+        <li><code class="bg-gray-100 px-2 py-1 rounded">404</code> - Resource not found</li>
+        <li><code class="bg-gray-100 px-2 py-1 rounded">422</code> - Unprocessable entity</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Data Notes -->
+  <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+    <h2 class="text-2xl font-semibold mb-4 text-blue-900">Data Notes</h2>
+    <ul class="list-disc list-inside space-y-2 text-gray-700">
+      <li><strong>Word Counts:</strong> Represent total words across all CFR sections managed by the agency</li>
+      <li><strong>Growth Rates:</strong> Calculated as percentage change from historical snapshots (1-year and 5-year)</li>
+      <li><strong>Content Hash:</strong> MD5 checksum of all regulatory content, useful for detecting changes</li>
+      <li><strong>Topics:</strong> Cross-cutting regulatory domains identified using FTS5 full-text search with BM25 ranking</li>
+      <li><strong>Snapshots:</strong> Historical data points captured from eCFR XML snapshots</li>
+    </ul>
+  </div>
+</div>

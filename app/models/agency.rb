@@ -90,4 +90,32 @@ class Agency < ApplicationRecord
     end
     count
   end
+
+  # Get content hash at a specific date (prefers cached snapshot)
+  def content_hash_at(date)
+    require 'digest'
+
+    # Try to use cached snapshot first
+    snapshot = snapshot_at(date)
+    return snapshot.content_hash if snapshot&.content_hash
+
+    # Fall back to computing from section content
+    # Get all section versions for this agency at this date
+    section_versions = CfrSectionVersion
+      .joins(cfr_section: { cfr_part: { cfr_chapter: :agency_chapter_mappings } })
+      .where(agency_chapter_mappings: { agency_id: id })
+      .where("valid_from <= ?", date)
+      .where("valid_to IS NULL OR valid_to > ?", date)
+      .includes(:cfr_section)
+      .order("cfr_sections.identifier")
+
+    # Return empty hash if no sections
+    return Digest::MD5.hexdigest("") if section_versions.empty?
+
+    # Concatenate all section content (ordered by identifier for consistency)
+    concatenated_content = section_versions.map { |v| v.content.to_s }.join("\n")
+
+    # Compute MD5 hash
+    Digest::MD5.hexdigest(concatenated_content)
+  end
 end
