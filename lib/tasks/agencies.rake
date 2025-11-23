@@ -137,4 +137,87 @@ namespace :agencies do
     puts "Skipped (unchanged): #{skipped_count}"
     puts "Total agencies: #{Agency.count}"
   end
+
+  desc "Update growth rates (1-year and 5-year) for all agencies"
+  task update_growth_rates: :environment do
+    puts "=" * 60
+    puts "UPDATING GROWTH RATES FOR AGENCIES"
+    puts "=" * 60
+
+    # Get latest snapshot date
+    latest_snapshot_date = Snapshot.order(:snapshot_date).last&.snapshot_date
+
+    unless latest_snapshot_date
+      puts "No snapshots found. Please run snapshots task first."
+      exit 1
+    end
+
+    puts "Using latest snapshot date: #{latest_snapshot_date}"
+    puts "Looking for 1-year snapshots around: #{latest_snapshot_date - 1.year}"
+    puts "Looking for 5-year snapshots around: #{latest_snapshot_date - 5.years}"
+    puts ""
+
+    updated_1yr = 0
+    updated_5yr = 0
+    skipped = 0
+    insufficient_data = 0
+
+    Agency.includes(:agency_snapshots).find_each do |agency|
+      # Get latest snapshot
+      latest_snapshot = agency.agency_snapshots.find_by(snapshot_date: latest_snapshot_date)
+
+      unless latest_snapshot
+        insufficient_data += 1
+        next
+      end
+
+      current_word_count = latest_snapshot.word_count
+      changes_made = false
+
+      # Calculate 1-year growth rate
+      snapshot_1yr_ago = agency.snapshot_closest_to(latest_snapshot_date - 1.year, tolerance: 30.days)
+      growth_1yr = if snapshot_1yr_ago && snapshot_1yr_ago.word_count > 0
+        ((current_word_count - snapshot_1yr_ago.word_count).to_f / snapshot_1yr_ago.word_count * 100).round(2)
+      else
+        nil
+      end
+
+      if agency.word_count_growth_1_year != growth_1yr
+        agency.update_column(:word_count_growth_1_year, growth_1yr)
+        updated_1yr += 1
+        changes_made = true
+      end
+
+      # Calculate 5-year growth rate
+      snapshot_5yr_ago = agency.snapshot_closest_to(latest_snapshot_date - 5.years, tolerance: 30.days)
+      growth_5yr = if snapshot_5yr_ago && snapshot_5yr_ago.word_count > 0
+        ((current_word_count - snapshot_5yr_ago.word_count).to_f / snapshot_5yr_ago.word_count * 100).round(2)
+      else
+        nil
+      end
+
+      if agency.word_count_growth_5_year != growth_5yr
+        agency.update_column(:word_count_growth_5_year, growth_5yr)
+        updated_5yr += 1
+        changes_made = true
+      end
+
+      if changes_made
+        puts "✓ #{agency.name}:"
+        puts "  1-year: #{growth_1yr&.round(1) || 'N/A'}%"
+        puts "  5-year: #{growth_5yr&.round(1) || 'N/A'}%"
+      else
+        skipped += 1
+      end
+    end
+
+    puts "\n" + "=" * 60
+    puts "UPDATE COMPLETE"
+    puts "=" * 60
+    puts "1-year growth updated: #{updated_1yr}"
+    puts "5-year growth updated: #{updated_5yr}"
+    puts "Skipped (unchanged): #{skipped}"
+    puts "Insufficient data: #{insufficient_data}"
+    puts "Total agencies: #{Agency.count}"
+  end
 end

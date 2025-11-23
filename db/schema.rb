@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_115748) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_120342) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -21,9 +21,13 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_115748) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "latest_word_count", default: 0
+    t.decimal "word_count_growth_1_year", precision: 5, scale: 2
+    t.decimal "word_count_growth_5_year", precision: 5, scale: 2
     t.index ["latest_word_count"], name: "index_agencies_on_latest_word_count"
     t.index ["parent_agency_id"], name: "index_agencies_on_parent_agency_id"
     t.index ["slug"], name: "index_agencies_on_slug", unique: true
+    t.index ["word_count_growth_1_year"], name: "index_agencies_on_word_count_growth_1_year"
+    t.index ["word_count_growth_5_year"], name: "index_agencies_on_word_count_growth_5_year"
   end
 
   create_table "agency_chapter_mappings", force: :cascade do |t|

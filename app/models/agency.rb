@@ -2,22 +2,26 @@
 #
 # Table name: agencies
 #
-#  id                :integer          not null, primary key
-#  display_name      :string
-#  latest_word_count :integer          default(0)
-#  name              :string           not null
-#  short_name        :string
-#  slug              :string           not null
-#  sortable_name     :string
-#  created_at        :datetime         not null
-#  updated_at        :datetime         not null
-#  parent_agency_id  :integer
+#  id                       :integer          not null, primary key
+#  display_name             :string
+#  latest_word_count        :integer          default(0)
+#  name                     :string           not null
+#  short_name               :string
+#  slug                     :string           not null
+#  sortable_name            :string
+#  word_count_growth_1_year :decimal(5, 2)
+#  word_count_growth_5_year :decimal(5, 2)
+#  created_at               :datetime         not null
+#  updated_at               :datetime         not null
+#  parent_agency_id         :integer
 #
 # Indexes
 #
-#  index_agencies_on_latest_word_count  (latest_word_count)
-#  index_agencies_on_parent_agency_id   (parent_agency_id)
-#  index_agencies_on_slug               (slug) UNIQUE
+#  index_agencies_on_latest_word_count         (latest_word_count)
+#  index_agencies_on_parent_agency_id          (parent_agency_id)
+#  index_agencies_on_slug                      (slug) UNIQUE
+#  index_agencies_on_word_count_growth_1_year  (word_count_growth_1_year)
+#  index_agencies_on_word_count_growth_5_year  (word_count_growth_5_year)
 #
 # Foreign Keys
 #
@@ -45,6 +49,22 @@ class Agency < ApplicationRecord
   # Get snapshot for a specific date (uses preloaded snapshots if available)
   def snapshot_at(date)
     agency_snapshots.find { |snapshot| snapshot.snapshot_date == date }
+  end
+
+  # Find the closest snapshot to a target date within a tolerance window
+  def snapshot_closest_to(target_date, tolerance: 30.days)
+    # If snapshots are preloaded, search in memory
+    if agency_snapshots.loaded?
+      agency_snapshots
+        .select { |s| (s.snapshot_date - target_date).abs <= tolerance }
+        .min_by { |s| (s.snapshot_date - target_date).abs }
+    else
+      # Otherwise query the database
+      agency_snapshots
+        .where("snapshot_date BETWEEN ? AND ?", target_date - tolerance, target_date + tolerance)
+        .order(Arel.sql("ABS(julianday(snapshot_date) - julianday('#{target_date}'))"))
+        .first
+    end
   end
 
   # Get word count at a specific date (prefers cached snapshot)
