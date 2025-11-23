@@ -5,7 +5,7 @@ class SnapshotDownloader
     @client = client
   end
 
-  def download_title(title, sample: true, sample_strategy: :quarterly)
+  def download_title(title, sample: true, sample_strategy: :yearly)
     # Get all unique issue_dates for this title (issue_date is what the /full/ API uses)
     all_dates = ContentVersion
       .where(title: title)

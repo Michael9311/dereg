@@ -524,6 +524,9 @@ namespace :scraper do
       exit 1
     end
 
+    # Manual skip list for problematic titles
+    SKIP_TITLES = ["7"].freeze
+
     puts "=" * 60
     puts "eCFR Sampled Snapshot Downloader - All Titles (#{strategy.to_s.upcase})"
     puts "=" * 60
@@ -541,20 +544,16 @@ namespace :scraper do
       exit 1
     end
 
-    # Check which already have snapshots
-    titles_with_snapshots = Snapshot.distinct.pluck(:title)
-
-    # Filter to missing titles
-    titles_to_download = titles_with_parts.reject { |t| titles_with_snapshots.include?(t[:title]) }
+    # Only exclude titles in the skip list (let duplication detection handle existing snapshots)
+    titles_to_download = titles_with_parts.reject { |t| SKIP_TITLES.include?(t[:title]) }
 
     if titles_to_download.empty?
-      puts "All titles already have snapshots!"
-      puts "Titles with data: #{titles_with_snapshots.sort.join(', ')}"
+      puts "All titles are in the skip list!"
       exit 0
     end
 
     puts "Found #{titles_with_parts.length} titles total"
-    puts "Already have snapshots: #{titles_with_snapshots.sort.join(', ')}" if titles_with_snapshots.any?
+    puts "Skipped (manual skip list): #{SKIP_TITLES.join(', ')}" if SKIP_TITLES.any?
     puts "Will download: #{titles_to_download.length} titles"
     puts "Strategy: #{strategy} (earliest + latest + one per #{strategy == :yearly ? 'year' : 'quarter'})"
     puts
