@@ -2,7 +2,7 @@
 service: dereg
 
 # Name of the container image.
-image: michaelpell/dereg
+image: michael9311/dereg
 
 # Deploy to these servers.
 servers:
