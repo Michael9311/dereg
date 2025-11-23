@@ -10,7 +10,7 @@ Future Roadmap:
 
 # Bonus Feature
 
-For my bonus feature, I introduced the concept of "Topic" which is an arbitrarily define set of keywords. The topic is run with full-text search and BM25 ranking to aggregate a set of Sections to associate to the topic. Afterward, growth metrics in the same spirit to Agencies are computed. 
+For my bonus feature, I introduced the concept of "Topic" which is an arbitrarily defined set of keywords. The topic is run with full-text search and BM25 ranking to aggregate a set of Sections to associate to the topic. Afterward, growth metrics in the same spirit to Agencies are computed. 
 
 # Duration
 

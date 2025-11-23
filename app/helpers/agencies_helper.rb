@@ -1,5 +1,5 @@
 module AgenciesHelper
-  def sort_link(column, label, current_sort, current_direction)
+  def agency_sort_link(column, label, current_sort, current_direction)
     direction = (current_sort == column && current_direction == 'asc') ? 'desc' : 'asc'
     arrow = if current_sort == column
               current_direction == 'asc' ? ' ↑' : ' ↓'

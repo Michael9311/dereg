@@ -5,22 +5,22 @@
       <thead class="bg-gray-50">
         <tr>
           <th scope="col" class="px-6 py-3 text-left w-auto">
-            <%= sort_link('name', 'Agency', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('name', 'Agency', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-left w-32">
-            <%= sort_link('acronym', 'Acronym', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('acronym', 'Acronym', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-right w-32">
-            <%= sort_link('chapters', 'CFR Chapters', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('chapters', 'CFR Chapters', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-right w-40">
-            <%= sort_link('word_count', 'Word Count', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('word_count', 'Word Count', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-right w-24">
-            <%= sort_link('growth_1_year', '1-Year', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('growth_1_year', '1-Year', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-right w-24">
-            <%= sort_link('growth_5_year', '5-Year', @sort_column, @sort_direction) %>
+            <%= agency_sort_link('growth_5_year', '5-Year', @sort_column, @sort_direction) %>
           </th>
           <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
             Trend
