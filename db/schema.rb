@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_111516) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_115748) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -20,6 +20,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_111516) do
     t.integer "parent_agency_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "latest_word_count", default: 0
+    t.index ["latest_word_count"], name: "index_agencies_on_latest_word_count"
     t.index ["parent_agency_id"], name: "index_agencies_on_parent_agency_id"
     t.index ["slug"], name: "index_agencies_on_slug", unique: true
   end

@@ -1,9 +1,7 @@
 class AgenciesController < ApplicationController
   def index
+    # Eager load associations (no need to load snapshots since we use latest_word_count)
     @agencies = Agency.includes(:child_agencies, :cfr_chapters, :agency_snapshot_aggregate)
-
-    # Get latest snapshot date for word counts
-    @latest_snapshot_date = Snapshot.order(:snapshot_date).last&.snapshot_date || Date.today
 
     # Sorting
     @sort_column = params[:sort] || "sortable_name"
@@ -19,19 +17,16 @@ class AgenciesController < ApplicationController
       @agencies = @agencies.left_joins(:cfr_chapters)
         .group("agencies.id")
         .order("COUNT(cfr_chapters.id) #{@sort_direction}, agencies.sortable_name ASC")
+        .select("agencies.*")
     when "sub_agencies"
       # Count child agencies via subquery
       @agencies = @agencies.left_joins(:child_agencies)
         .group("agencies.id")
         .order("COUNT(child_agencies_agencies.id) #{@sort_direction}, agencies.sortable_name ASC")
+        .select("agencies.*")
     when "word_count"
-      # This is trickier - we need to compute word counts for sorting
-      # For now, we'll load all and sort in Ruby
-      agencies_with_counts = @agencies.to_a.map do |agency|
-        [agency, agency.cfr_chapters.any? ? agency.word_count_at(@latest_snapshot_date) : 0]
-      end
-      agencies_with_counts.sort_by! { |_, count| (@sort_direction == "asc") ? count : -count }
-      @agencies = agencies_with_counts.map(&:first)
+      # Sort by precomputed latest_word_count column
+      @agencies = @agencies.order("latest_word_count #{@sort_direction}, agencies.sortable_name ASC")
     else
       @agencies = @agencies.order(:sortable_name)
     end

@@ -94,4 +94,47 @@ namespace :agencies do
 
     agency
   end
+
+  desc "Update latest_word_count for all agencies"
+  task update_latest_word_count: :environment do
+    puts "=" * 60
+    puts "UPDATING LATEST WORD COUNT FOR AGENCIES"
+    puts "=" * 60
+
+    # Get latest snapshot date
+    latest_snapshot_date = Snapshot.order(:snapshot_date).last&.snapshot_date
+
+    unless latest_snapshot_date
+      puts "No snapshots found. Please run snapshots task first."
+      exit 1
+    end
+
+    puts "Using snapshot date: #{latest_snapshot_date}"
+    puts ""
+
+    updated_count = 0
+    skipped_count = 0
+
+    Agency.find_each do |agency|
+      # Try to use agency_snapshot first (much faster)
+      snapshot = agency.agency_snapshots.find_by(snapshot_date: latest_snapshot_date)
+      word_count = snapshot&.word_count || 0
+
+      # Update only if changed
+      if agency.latest_word_count != word_count
+        agency.update_column(:latest_word_count, word_count)
+        updated_count += 1
+        puts "✓ #{agency.name}: #{word_count}"
+      else
+        skipped_count += 1
+      end
+    end
+
+    puts "\n" + "=" * 60
+    puts "UPDATE COMPLETE"
+    puts "=" * 60
+    puts "Updated: #{updated_count}"
+    puts "Skipped (unchanged): #{skipped_count}"
+    puts "Total agencies: #{Agency.count}"
+  end
 end

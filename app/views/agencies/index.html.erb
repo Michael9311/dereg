@@ -36,31 +36,22 @@
               <%= agency.short_name %>
             </td>
             <td class="px-6 py-4 text-sm text-gray-900 text-right">
-              <% if agency.cfr_chapters.count > 0 %>
-                <%= agency.cfr_chapters.count %>
+              <% if agency.cfr_chapters.size > 0 %>
+                <%= agency.cfr_chapters.size %>
               <% else %>
                 <span class="text-gray-400">—</span>
               <% end %>
             </td>
             <td class="px-6 py-4 text-sm text-gray-900 text-right">
-              <% if agency.child_agencies.count > 0 %>
-                <%= agency.child_agencies.count %>
+              <% if agency.child_agencies.size > 0 %>
+                <%= agency.child_agencies.size %>
               <% else %>
                 <span class="text-gray-400">—</span>
               <% end %>
             </td>
             <td class="px-6 py-4 text-sm text-gray-900 text-right">
-              <% if agency.cfr_chapters.any? %>
-                <% begin %>
-                  <% word_count = agency.word_count_at(@latest_snapshot_date) %>
-                  <% if word_count > 0 %>
-                    <%= number_with_delimiter(word_count) %>
-                  <% else %>
-                    <span class="text-gray-400">—</span>
-                  <% end %>
-                  <% rescue => e %>
-                  <span class="text-red-500 text-xs">Error</span>
-                <% end %>
+              <% if agency.latest_word_count && agency.latest_word_count > 0 %>
+                <%= number_with_delimiter(agency.latest_word_count) %>
               <% else %>
                 <span class="text-gray-400">—</span>
               <% end %>
