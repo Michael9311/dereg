@@ -23,6 +23,7 @@ class CfrSection < ApplicationRecord
   # Associations
   belongs_to :cfr_part
   has_many :section_versions, class_name: "CfrSectionVersion", dependent: :destroy
+  has_one :current_version, -> { where(valid_to: nil) }, class_name: "CfrSectionVersion"
 
   # Validations
   validates :number, presence: true

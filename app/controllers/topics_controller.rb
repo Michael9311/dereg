@@ -1,7 +1,8 @@
 class TopicsController < ApplicationController
   def index
     # Get all topics with their precomputed aggregates
-    @topics = Topic.includes(:cfr_sections, :topic_snapshot_aggregate)
+    # Don't load cfr_sections - just use count when needed
+    @topics = Topic.includes(:topic_snapshot_aggregate)
 
     # Get latest snapshot date for word counts
     @latest_snapshot_date = Snapshot.order(:snapshot_date).last&.snapshot_date || Date.today
@@ -59,11 +60,5 @@ class TopicsController < ApplicationController
                   else
                     Date.today
                   end
-
-    # Get sections for this topic with their current versions
-    @sections = @topic.cfr_sections
-                     .includes(:cfr_part, :current_version)
-                     .joins(:cfr_part)
-                     .order("cfr_parts.title_number, cfr_parts.number, cfr_sections.number")
   end
 end
