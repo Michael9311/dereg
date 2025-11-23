@@ -25,7 +25,7 @@
         </tr>
       </thead>
       <tbody class="bg-white divide-y divide-gray-200">
-        <% @parent_agencies.each do |agency| %>
+        <% @agencies.each do |agency| %>
           <tr class="hover:bg-gray-50 transition-colors">
             <td class="px-6 py-4">
               <%= link_to agency_path(agency), class: "text-blue-600 hover:text-blue-800 font-medium" do %>

@@ -1,0 +1,105 @@
+<div class="max-w-7xl mx-auto px-4 py-8 w-full">
+  <h1 class="text-3xl font-bold mb-6">Regulatory Topics</h1>
+
+  <div class="mb-4 text-sm text-gray-600">
+    <p>Topics are extracted from CFR section subjects using keyword analysis. Each topic represents a regulatory domain spanning multiple agencies and titles.</p>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-50">
+        <tr>
+          <th scope="col" class="px-6 py-3 text-left w-auto">
+            <%= sort_link('name', 'Topic', @sort_column, @sort_direction) %>
+          </th>
+          <th scope="col" class="px-6 py-3 text-right w-32">
+            <%= sort_link('sections', 'Sections', @sort_column, @sort_direction) %>
+          </th>
+          <th scope="col" class="px-6 py-3 text-right w-40">
+            <%= sort_link('word_count', 'Word Count', @sort_column, @sort_direction) %>
+          </th>
+          <th scope="col" class="px-6 py-3 text-right w-32">
+            <%= sort_link('growth', 'Growth %', @sort_column, @sort_direction) %>
+          </th>
+          <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+            Trend
+          </th>
+        </tr>
+      </thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+        <% @topics.each do |topic| %>
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-4">
+              <%= link_to topic_path(topic), class: "text-blue-600 hover:text-blue-800 font-medium" do %>
+                <%= topic.name %>
+              <% end %>
+              <% if topic.description.present? %>
+                <p class="text-xs text-gray-500 mt-1"><%= truncate(topic.description, length: 80) %></p>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% if topic.cfr_sections.count > 0 %>
+                <%= number_with_delimiter(topic.cfr_sections.count) %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% if topic.cfr_sections.any? %>
+                <% begin %>
+                  <% word_count = topic.word_count_at(@latest_snapshot_date) %>
+                  <% if word_count > 0 %>
+                    <%= number_with_delimiter(word_count) %>
+                  <% else %>
+                    <span class="text-gray-400">—</span>
+                  <% end %>
+                  <% rescue => e %>
+                  <span class="text-red-500 text-xs">Error</span>
+                <% end %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-900 text-right">
+              <% snapshots = topic.topic_snapshots.order(:snapshot_date) %>
+              <% if snapshots.count >= 2 %>
+                <% first = snapshots.first.word_count %>
+                <% last = snapshots.last.word_count %>
+                <% if first > 0 %>
+                  <% growth = ((last - first).to_f / first * 100).round(1) %>
+                  <% growth_class = growth > 0 ? 'text-green-600' : (growth < 0 ? 'text-red-600' : 'text-gray-600') %>
+                  <span class="<%= growth_class %> font-medium">
+                    <%= growth > 0 ? '+' : '' %><%= growth %>%
+                  </span>
+                <% else %>
+                  <span class="text-gray-400">—</span>
+                <% end %>
+              <% else %>
+                <span class="text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-6 py-4">
+              <% if topic.topic_snapshot_aggregate&.sampled_snapshots.present? %>
+                <div style="height: 40px; width: 150px;">
+                  <canvas
+                    data-controller="agency-wordcount-sparkline"
+                    data-agency-wordcount-sparkline-data-value="<%= topic.topic_snapshot_aggregate.sampled_snapshots.to_json %>">
+                  </canvas>
+                </div>
+              <% else %>
+                <span class="text-gray-400 text-xs">—</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if @topics.none? %>
+    <div class="mt-8 text-center">
+      <p class="text-gray-600 mb-4">No topics found. Run the extraction task to populate topics:</p>
+      <code class="bg-gray-100 px-4 py-2 rounded text-sm">bin/rails topics:extract_from_sections</code>
+    </div>
+  <% end %>
+</div>

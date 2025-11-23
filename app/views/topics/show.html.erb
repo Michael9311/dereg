@@ -1,0 +1,104 @@
+<div class="max-w-6xl mx-auto px-4 py-8 w-full">
+  <div class="mb-6">
+    <%= link_to "← All Topics", topics_path, class: "text-blue-600 hover:text-blue-800" %>
+  </div>
+
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h1 class="text-3xl font-bold mb-2"><%= @topic.name %></h1>
+    <% if @topic.description.present? %>
+      <p class="text-gray-700 mb-4"><%= @topic.description %></p>
+    <% end %>
+  </div>
+
+  <% if @topic_snapshots.any? %>
+    <!-- Word Count Chart -->
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-2">Regulatory Word Count Over Time</h2>
+      <p class="text-sm text-gray-600 mb-6">Total words across all sections in this topic</p>
+
+      <%
+        # Prepare chart data with ALL snapshots
+        chart_data = @topic_snapshots.map do |snapshot|
+          {
+            date: snapshot.snapshot_date.strftime("%b %d, %Y"),
+            word_count: snapshot.word_count
+          }
+        end
+      %>
+
+      <div class="mb-6" style="height: 400px;">
+        <canvas
+          data-controller="word-count-chart"
+          data-word-count-chart-data-value="<%= chart_data.to_json %>">
+        </canvas>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-gray-200">
+        <div class="flex justify-between text-sm text-gray-600">
+          <div>
+            <span class="font-semibold">Earliest:</span>
+            <%= number_with_delimiter(@topic_snapshots.first.word_count) %> words
+            <span class="text-xs text-gray-500">(<%= @topic_snapshots.first.snapshot_date.strftime("%b %d, %Y") %>)</span>
+          </div>
+          <div>
+            <span class="font-semibold">Latest:</span>
+            <%= number_with_delimiter(@topic_snapshots.last.word_count) %> words
+            <span class="text-xs text-gray-500">(<%= @topic_snapshots.last.snapshot_date.strftime("%b %d, %Y") %>)</span>
+          </div>
+          <div>
+            <% change = @topic_snapshots.last.word_count - @topic_snapshots.first.word_count %>
+            <% percent_change = @topic_snapshots.first.word_count > 0 ? (change.to_f / @topic_snapshots.first.word_count * 100).round(1) : 0 %>
+            <span class="font-semibold">Change:</span>
+            <span class="<%= change >= 0 ? 'text-green-600' : 'text-red-600' %> font-medium">
+              <%= change >= 0 ? '+' : '' %><%= number_with_delimiter(change) %>
+              (<%= percent_change %>%)
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% elsif @topic.cfr_sections.any? %>
+    <div class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold mb-2">Regulatory Word Count Over Time</h2>
+      <p class="text-gray-500">No historical data available yet. Run these commands to generate timeline data:</p>
+      <div class="mt-2 space-y-1">
+        <code class="block bg-gray-100 px-4 py-2 rounded text-sm">bin/rails topics:compute_snapshots</code>
+        <code class="block bg-gray-100 px-4 py-2 rounded text-sm">bin/rails topics:compute_aggregates</code>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- CFR Sections -->
+  <div class="bg-white shadow rounded-lg p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-4">CFR Sections in this Topic (<%= @topic.cfr_sections.count %>)</h2>
+
+    <% if @sections.any? %>
+      <div class="space-y-2 max-h-96 overflow-y-auto">
+        <% @sections.each do |section| %>
+          <div class="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50">
+            <div class="font-semibold text-sm">
+              <%= section.cfr_part.title_number %> CFR § <%= section.number %>
+            </div>
+            <% if section.current_version&.subject.present? %>
+              <div class="text-sm text-gray-600"><%= section.current_version.subject %></div>
+            <% end %>
+            <% if section.current_version %>
+              <div class="text-xs text-gray-500 mt-1">
+                <%= number_with_delimiter(section.current_version.word_count) %> words
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <% if @sections.count > 20 %>
+        <div class="mt-4 text-sm text-gray-500 text-center">
+          Showing <%= @sections.count %> sections
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-gray-500">No sections have been mapped to this topic yet.</p>
+      <p class="text-sm text-gray-600 mt-2">Run <code class="bg-gray-100 px-2 py-1 rounded">bin/rails topics:extract_from_sections</code> to map sections.</p>
+    <% end %>
+  </div>
+</div>

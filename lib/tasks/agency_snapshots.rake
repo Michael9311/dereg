@@ -1,8 +1,48 @@
 namespace :agencies do
-  desc "Compute agency snapshots from existing title snapshots"
+  desc "Compute agency snapshots from existing title snapshots (enqueues jobs for parallel processing)"
   task compute_snapshots: :environment do
     puts "=" * 60
-    puts "COMPUTING AGENCY SNAPSHOTS"
+    puts "ENQUEUING AGENCY SNAPSHOT COMPUTATION JOBS"
+    puts "=" * 60
+
+    # Get all unique snapshot dates across all titles
+    snapshot_dates = Snapshot.select(:snapshot_date)
+                            .distinct
+                            .order(:snapshot_date)
+                            .pluck(:snapshot_date)
+
+    puts "Found #{snapshot_dates.count} unique snapshot dates"
+    puts ""
+
+    # Get all agencies with CFR chapters
+    agencies_with_chapters = Agency.joins(:cfr_chapters).distinct
+
+    puts "Enqueuing jobs for #{agencies_with_chapters.count} agencies..."
+    puts ""
+
+    # Convert dates to strings for JSON serialization in jobs
+    date_strings = snapshot_dates.map(&:to_s)
+
+    # Enqueue one job per agency
+    agencies_with_chapters.find_each do |agency|
+      ComputeAgencySnapshotsJob.perform_later(agency.id, date_strings)
+      puts "  ✓ Enqueued job for: #{agency.name}"
+    end
+
+    puts "\n" + "=" * 60
+    puts "JOBS ENQUEUED"
+    puts "=" * 60
+    puts "Total jobs: #{agencies_with_chapters.count}"
+    puts "Run 'bin/jobs' to start processing (can run multiple workers for parallelization)"
+    puts ""
+    puts "To process inline without jobs, use:"
+    puts "  bin/rails agencies:compute_snapshots_inline"
+  end
+
+  desc "Compute agency snapshots inline (without jobs, for testing)"
+  task compute_snapshots_inline: :environment do
+    puts "=" * 60
+    puts "COMPUTING AGENCY SNAPSHOTS (INLINE)"
     puts "=" * 60
 
     # Get all unique snapshot dates across all titles

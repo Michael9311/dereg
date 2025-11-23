@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_000339) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_104814) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -397,6 +397,51 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_000339) do
     t.index ["number"], name: "index_titles_on_number", unique: true
   end
 
+  create_table "topic_section_mappings", force: :cascade do |t|
+    t.integer "topic_id", null: false
+    t.integer "cfr_section_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cfr_section_id"], name: "index_topic_section_mappings_on_cfr_section_id"
+    t.index ["topic_id", "cfr_section_id"], name: "index_topic_section_mappings_on_topic_and_section", unique: true
+    t.index ["topic_id"], name: "index_topic_section_mappings_on_topic_id"
+  end
+
+  create_table "topic_snapshot_aggregates", force: :cascade do |t|
+    t.integer "topic_id", null: false
+    t.json "sampled_snapshots"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["topic_id"], name: "index_topic_snapshot_aggregates_on_topic_id", unique: true
+  end
+
+  create_table "topic_snapshots", force: :cascade do |t|
+    t.integer "topic_id", null: false
+    t.date "snapshot_date"
+    t.integer "word_count", default: 0
+    t.integer "character_count", default: 0
+    t.integer "word_count_delta_from_previous"
+    t.integer "word_count_delta_from_first"
+    t.integer "character_count_delta_from_previous"
+    t.integer "character_count_delta_from_first"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["snapshot_date"], name: "index_topic_snapshots_on_snapshot_date"
+    t.index ["topic_id", "snapshot_date"], name: "index_topic_snapshots_on_topic_id_and_snapshot_date", unique: true
+    t.index ["topic_id"], name: "index_topic_snapshots_on_topic_id"
+    t.index ["word_count"], name: "index_topic_snapshots_on_word_count"
+  end
+
+  create_table "topics", force: :cascade do |t|
+    t.string "name"
+    t.string "slug"
+    t.text "description"
+    t.text "keyword_pattern"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_topics_on_slug", unique: true
+  end
+
   add_foreign_key "agencies", "agencies", column: "parent_agency_id"
   add_foreign_key "agency_chapter_mappings", "agencies"
   add_foreign_key "agency_chapter_mappings", "cfr_chapters"
@@ -422,4 +467,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_000339) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "topic_section_mappings", "cfr_sections"
+  add_foreign_key "topic_section_mappings", "topics"
+  add_foreign_key "topic_snapshot_aggregates", "topics"
+  add_foreign_key "topic_snapshots", "topics"
 end
