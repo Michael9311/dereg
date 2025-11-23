@@ -15,26 +15,33 @@ export default class extends Controller {
     // Parse data from stimulus value
     const snapshots = this.dataValue;
 
-    // Sample data to show approximately quarterly points
-    const sampledData = [];
-    const sampleRate = Math.ceil(snapshots.length / 32); // ~8 years * 4 quarters
+    // Group snapshots by quarter and take the last snapshot in each quarter
+    const quarterMap = new Map();
 
-    for (let i = 0; i < snapshots.length; i += sampleRate) {
-      sampledData.push(snapshots[i]);
-    }
-    // Always include the last point
-    if (snapshots.length > 0 && sampledData[sampledData.length - 1] !== snapshots[snapshots.length - 1]) {
-      sampledData.push(snapshots[snapshots.length - 1]);
-    }
-
-    const labels = sampledData.map((s) => {
-      const date = new Date(s.date);
+    snapshots.forEach((snapshot) => {
+      const date = new Date(snapshot.date);
       const month = date.getMonth();
       const quarter = Math.floor(month / 3) + 1;
       const year = date.getFullYear();
-      return `Q${quarter} ${year}`;
+      const quarterKey = `${year}-Q${quarter}`;
+
+      // Keep the last (most recent) snapshot for each quarter
+      if (!quarterMap.has(quarterKey) || new Date(snapshot.date) > new Date(quarterMap.get(quarterKey).date)) {
+        quarterMap.set(quarterKey, {
+          ...snapshot,
+          quarterLabel: `Q${quarter} ${year}`,
+          quarterKey: quarterKey
+        });
+      }
     });
-    const data = sampledData.map((s) => s.word_count);
+
+    // Convert to array and sort by quarter
+    const quarterlyData = Array.from(quarterMap.values()).sort((a, b) => {
+      return new Date(a.date) - new Date(b.date);
+    });
+
+    const labels = quarterlyData.map((s) => s.quarterLabel);
+    const data = quarterlyData.map((s) => s.word_count);
 
     // Use globally loaded Chart.js
     new window.Chart(ctx, {

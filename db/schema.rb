@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_23_120342) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_23_133753) do
   create_table "agencies", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -352,4 +352,8 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_23_120342) do
   add_foreign_key "topic_section_mappings", "topics"
   add_foreign_key "topic_snapshot_aggregates", "topics"
   add_foreign_key "topic_snapshots", "topics"
+
+  # Virtual tables defined in this database.
+  # Note that virtual tables may not work with other database engines. Be careful if changing database.
+  create_virtual_table "cfr_section_subjects_fts", "fts5", ["subject", "tokenize='porter unicode61'"]
 end

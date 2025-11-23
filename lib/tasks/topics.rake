@@ -1,4 +1,56 @@
 namespace :topics do
+  desc "Rebuild FTS5 full-text search index for section subjects"
+  task rebuild_fts_index: :environment do
+    puts "=" * 60
+    puts "REBUILDING FTS5 INDEX FOR SECTION SUBJECTS"
+    puts "=" * 60
+
+    # Clear existing FTS data
+    ActiveRecord::Base.connection.execute("DELETE FROM cfr_section_subjects_fts")
+
+    puts "Populating FTS5 index from current section versions..."
+    puts ""
+
+    total_count = CfrSection.joins(:section_versions)
+                            .where("cfr_section_versions.valid_to IS NULL")
+                            .distinct
+                            .count
+
+    puts "Total sections to index: #{total_count}"
+    puts ""
+
+    indexed_count = 0
+    batch_size = 1000
+
+    CfrSection.joins(:section_versions)
+              .where("cfr_section_versions.valid_to IS NULL")
+              .distinct
+              .find_in_batches(batch_size: batch_size) do |batch|
+      batch.each do |section|
+        current_version = section.section_versions.find_by(valid_to: nil)
+        next unless current_version&.subject.present?
+
+        # Use rowid to store section_id (UNINDEXED columns don't work in FTS5)
+        # NOTE: Parameterized queries don't work with FTS5 in SQLite3, must use string interpolation with proper escaping
+        escaped_subject = ActiveRecord::Base.connection.quote(current_version.subject)
+        ActiveRecord::Base.connection.execute(
+          "INSERT INTO cfr_section_subjects_fts (rowid, subject) VALUES (#{section.id}, #{escaped_subject})"
+        )
+
+        indexed_count += 1
+      end
+
+      # Progress indicator
+      print "\r  Indexed: #{indexed_count} / #{total_count} (#{(indexed_count.to_f / total_count * 100).round(1)}%)"
+    end
+
+    puts "\n"
+    puts "=" * 60
+    puts "FTS5 INDEX REBUILD COMPLETE"
+    puts "=" * 60
+    puts "Indexed #{indexed_count} section subjects"
+  end
+
   desc "Extract topics from CFR section subjects using keyword patterns"
   task extract_from_sections: :environment do
     puts "Extracting topics from CFR section subjects..."
@@ -144,21 +196,28 @@ namespace :topics do
       keywords = topic.keyword_pattern.split("|")
       mapped_count = 0
 
-      # Build a SQL WHERE clause with LIKE conditions (SQLite compatible)
-      # We'll match keywords in subject field (content would be too slow)
-      conditions = keywords.map { |kw| "LOWER(cfr_section_versions.subject) LIKE '%#{kw.downcase}%'" }.join(" OR ")
+      # Build FTS5 MATCH query with OR-ed keywords
+      # FTS5 automatically handles word boundaries and stemming
+      fts_query = keywords.join(" OR ")
 
-      # Find sections whose subject matches any keyword
-      matching_sections = CfrSection.joins(:section_versions)
-        .where(conditions)
-        .where("cfr_section_versions.valid_to IS NULL") # Only current versions
-        .distinct
+      # Query FTS5 table for matching sections
+      # Use rowid as section_id, BM25 rank for relevance (lower is better)
+      # Must use select_all for proper result handling
+      fts_results = ActiveRecord::Base.connection.select_all(
+        "SELECT rowid as section_id, bm25(cfr_section_subjects_fts) as rank
+         FROM cfr_section_subjects_fts
+         WHERE cfr_section_subjects_fts MATCH '#{ActiveRecord::Base.connection.quote_string(fts_query)}'
+         ORDER BY rank"
+      )
 
-      # Create mappings
-      matching_sections.find_each do |section|
+      # Extract section IDs from FTS results
+      section_ids = fts_results.map { |row| row['section_id'] }
+
+      # Create mappings for matching sections
+      section_ids.each do |section_id|
         mapping = TopicSectionMapping.find_or_create_by(
           topic_id: topic.id,
-          cfr_section_id: section.id
+          cfr_section_id: section_id
         )
         mapped_count += 1 if mapping.persisted?
       end

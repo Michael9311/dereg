@@ -1,6 +1,6 @@
 namespace :agencies do
-  desc "Compute agency snapshots from existing title snapshots (enqueues jobs for parallel processing)"
-  task compute_snapshots: :environment do
+  desc "Compute agency snapshots from existing title snapshots (enqueues jobs for parallel processing). Usage: bin/rails agencies:compute_snapshots[agency_id]"
+  task :compute_snapshots, [:agency_id] => :environment do |t, args|
     puts "=" * 60
     puts "ENQUEUING AGENCY SNAPSHOT COMPUTATION JOBS"
     puts "=" * 60
@@ -14,10 +14,16 @@ namespace :agencies do
     puts "Found #{snapshot_dates.count} unique snapshot dates"
     puts ""
 
-    # Get all agencies with CFR chapters
-    agencies_with_chapters = Agency.joins(:cfr_chapters).distinct
-
-    puts "Enqueuing jobs for #{agencies_with_chapters.count} agencies..."
+    # Get agencies based on optional filter
+    if args[:agency_id].present?
+      agency = Agency.find(args[:agency_id])
+      agencies_with_chapters = Agency.where(id: agency.id).joins(:cfr_chapters).distinct
+      puts "Processing single agency: #{agency.name}"
+    else
+      # Get all agencies with CFR chapters
+      agencies_with_chapters = Agency.joins(:cfr_chapters).distinct
+      puts "Enqueuing jobs for #{agencies_with_chapters.count} agencies..."
+    end
     puts ""
 
     # Convert dates to strings for JSON serialization in jobs
@@ -36,11 +42,11 @@ namespace :agencies do
     puts "Run 'bin/jobs' to start processing (can run multiple workers for parallelization)"
     puts ""
     puts "To process inline without jobs, use:"
-    puts "  bin/rails agencies:compute_snapshots_inline"
+    puts "  bin/rails agencies:compute_snapshots_inline#{args[:agency_id].present? ? "[#{args[:agency_id]}]" : ''}"
   end
 
-  desc "Compute agency snapshots inline (without jobs, for testing)"
-  task compute_snapshots_inline: :environment do
+  desc "Compute agency snapshots inline (without jobs, for testing). Usage: bin/rails agencies:compute_snapshots_inline[agency_id]"
+  task :compute_snapshots_inline, [:agency_id] => :environment do |t, args|
     puts "=" * 60
     puts "COMPUTING AGENCY SNAPSHOTS (INLINE)"
     puts "=" * 60
@@ -54,10 +60,16 @@ namespace :agencies do
     puts "Found #{snapshot_dates.count} unique snapshot dates"
     puts ""
 
-    # Get all agencies with CFR chapters
-    agencies_with_chapters = Agency.joins(:cfr_chapters).distinct
-
-    puts "Processing #{agencies_with_chapters.count} agencies with CFR chapters..."
+    # Get agencies based on optional filter
+    if args[:agency_id].present?
+      agency = Agency.find(args[:agency_id])
+      agencies_with_chapters = Agency.where(id: agency.id).joins(:cfr_chapters).distinct
+      puts "Processing single agency: #{agency.name}"
+    else
+      # Get all agencies with CFR chapters
+      agencies_with_chapters = Agency.joins(:cfr_chapters).distinct
+      puts "Processing #{agencies_with_chapters.count} agencies with CFR chapters..."
+    end
     puts ""
 
     total_created = 0
